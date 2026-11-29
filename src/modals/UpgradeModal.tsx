@@ -17,9 +17,12 @@ import {
   saveUpgradePlan,
   cancelUpgradePlan,
   executeUpgrade,
+  computeUpgradeImpact,
   todayStr,
 } from '@/lib/upgrade';
 import type { UpgradePlan, UpgradeOrgConfig } from '@/lib/types';
+import { ensureOnline } from '@/lib/data';
+import { generateColor } from '@/lib/utils';
 import { ArrowRight, Info, AlertTriangle } from 'lucide-react';
 
 export type UpgradeModalMode = 'create' | 'remind' | 'confirm';
@@ -95,6 +98,7 @@ export default function UpgradeModal({
   onBackToRemind,
 }: UpgradeModalProps) {
   const students = useStore((s) => s.students);
+  const courses = useStore((s) => s.courses);
   const organizations = useStore((s) => s.organizations);
   const grades = useStore((s) => s.grades);
   const upgradePlan = useStore((s) => s.upgradePlan);
@@ -183,9 +187,17 @@ export default function UpgradeModal({
     (o) => o.grades.some((g) => g.target) && o.studentIds.length > 0,
   );
 
+  // 确认模式下展示影响范围（与 executeUpgrade 规则一致，仅用于核对）
+  const impact = useMemo(
+    () => (mode === 'confirm' ? computeUpgradeImpact(draftToPlan(), students, courses) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [mode, draft, students, courses, upgradePlan],
+  );
+
   /* ---------- 操作 ---------- */
 
   const handleCreate = () => {
+    if (!ensureOnline('创建升级计划')) return;
     if (!draft.newTermStart) {
       toast.warning('请选择新学期开始日期');
       return;
@@ -204,12 +216,14 @@ export default function UpgradeModal({
   };
 
   const handleCancelPlan = () => {
+    if (!ensureOnline('取消升级计划')) return;
     cancelUpgradePlan();
     toast.success('升级计划已取消');
     onClose();
   };
 
   const handleExecute = async () => {
+    if (!ensureOnline('执行年级升级')) return;
     const res = await executeUpgrade(draftToPlan());
     if (!res.ok) {
       toast.warning(res.message);
@@ -292,7 +306,7 @@ export default function UpgradeModal({
                           options={targetOptions(g.grade)}
                           onChange={(v) => handleTargetChange(oi, gi, String(v), g.grade)}
                           className="w-28 shrink-0"
-                          triggerClassName="py-1 text-xs"
+                          triggerClassName="py-1"
                           placeholder="不升级"
                         />
                       </div>
@@ -430,22 +444,7 @@ export default function UpgradeModal({
               </button>
             )}
             <button
-              onClick={() =>
-                isConfirm
-                  ? setConfirm({
-                      open: true,
-                      type: 'delete',
-                      message: (
-                        <>
-                          确认对所选学生执行升级？
-                          <br />
-                          升级后历史课程将冻结，请仔细核对学生后确认。
-                        </>
-                      ),
-                      onConfirm: handleExecute,
-                    })
-                  : handleCreate()
-              }
+              onClick={() => (isConfirm ? handleExecute() : handleCreate())}
               className={isConfirm ? 'btn-danger' : 'btn-primary'}
             >
               {isConfirm ? '升级' : '创建计划'}
@@ -454,13 +453,117 @@ export default function UpgradeModal({
         }
       >
         <div className="space-y-4">
-          {isConfirm && (
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              请核对下方学生清单（计划创建后新添加的学生默认未选中），确认无误后执行。
-            </div>
+          {isConfirm ? (
+            <>
+              {/* 顶部提示保留 */}
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                请核对下方影响范围，确认无误后执行；如有误请返回修改计划。
+              </div>
+              {lastUpgradeBanner}
+
+              {/* 汇总 */}
+              <div className="rounded-lg border border-ink-200 bg-[var(--bg-content)] px-3 py-2 text-sm text-gray-600 flex flex-wrap gap-x-4 gap-y-1">
+                <span>
+                  新学期：
+                  <span className="font-medium text-ink-700">{draft.newTermStart || '未设置'}</span>
+                </span>
+                <span>
+                  升级学生：
+                  <span className="font-medium text-ink-700">{impact?.students.length ?? 0} 人</span>
+                </span>
+                <span>
+                  冻结历史课程：
+                  <span className="font-medium text-amber-600">{impact?.frozenCourseCount ?? 0} 节</span>
+                </span>
+              </div>
+
+              {/* 学生影响清单 */}
+              <div className="rounded-lg border border-ink-200 overflow-hidden bg-[var(--bg-content)]">
+                {impact && impact.students.length > 0 ? (
+                  <div className="max-h-80 overflow-y-auto divide-y divide-ink-100">
+                    {impact.students.map((s) => {
+                      const orgColor = generateColor(s.organization || '未分配', 'organization');
+                      const fromColor = generateColor(s.fromGrade || '未设置', 'grade');
+                      const toColor = generateColor(s.toGrade || '未设置', 'grade');
+                      return (
+                        <div
+                          key={s.id}
+                          className="px-2 desktop:px-3 py-2 flex items-center text-sm min-w-0"
+                        >
+                          {/* 四列宽度可直接改下面的数字（百分比合计 100%，手机/桌面共用） */}
+                          {/* 姓名：纯文本，居中，过长截断 */}
+                          <div
+                            className="w-[15%] min-w-[44px] max-[359px]:min-w-[28px] shrink truncate text-center font-medium text-ink-700"
+                            title={s.name}
+                          >
+                            {s.name}
+                          </div>
+                          {/* 机构：居中；超长时限宽并横向滚动 */}
+                          <div className="w-[30%] min-w-[40px] shrink text-center">
+                            <span
+                              className="inline-flex max-w-full items-center px-1 desktop:px-2 py-0.5 rounded-full text-xs font-medium"
+                              style={{
+                                backgroundColor: `color-mix(in srgb, ${orgColor} 20%, transparent)`,
+                                color: orgColor,
+                              }}
+                            >
+                              <span
+                                className="overflow-x-auto no-scrollbar whitespace-nowrap"
+                                title={s.organization || '未分配'}
+                              >
+                                {s.organization || '未分配'}
+                              </span>
+                            </span>
+                          </div>
+                          {/* 年级变化：实心胶囊 */}
+                          <div className="w-[25%] min-w-[80px] shrink-0 flex justify-center items-center gap-0.5 desktop:gap-1">
+                            <span
+                              className="shrink-0 px-1 desktop:px-2 py-0.5 rounded-full text-xs font-medium"
+                              style={{
+                                backgroundColor: `color-mix(in srgb, ${fromColor} 20%, transparent)`,
+                                color: fromColor,
+                              }}
+                            >
+                              {s.fromGrade || '未设置'}
+                            </span>
+                            <ArrowRight className="w-3 h-3 text-gray-400 shrink-0" />
+                            <span
+                              className="shrink-0 px-1 desktop:px-2 py-0.5 rounded-full text-xs font-semibold"
+                              style={{
+                                backgroundColor: `color-mix(in srgb, ${toColor} 24%, transparent)`,
+                                color: toColor,
+                              }}
+                            >
+                              {s.toGrade}
+                            </span>
+                          </div>
+                          {/* 金额变化：列内居中 */}
+                          <div className="w-[30%] min-w-[79px] shrink-0 flex justify-center items-baseline gap-0.5 desktop:gap-1 tabular-nums">
+                            <span className="text-xs text-gray-400 line-through">¥{s.oldFee}</span>
+                            <ArrowRight className="w-3 h-3 text-gray-400" />
+                            <span className="text-sm font-bold text-amber-600">¥{s.newFee}</span>
+                            {s.newFee !== s.oldFee && (
+                              <span className="hidden desktop:inline text-xs font-medium text-amber-500">
+                                {s.newFee > s.oldFee ? '+' : ''}
+                                {s.newFee - s.oldFee}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="px-3 py-6 text-center text-sm text-gray-500">
+                    没有需要升级的学生
+                  </div>
+                )}
+              </div>
+            </>
+          ) : (
+            renderConfig()
           )}
-          {renderConfig()}
         </div>
       </Modal>
 

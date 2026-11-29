@@ -17,6 +17,7 @@ import {
   type Profile,
 } from '@/lib/profile';
 import { updateLocalDisplayName } from '@/lib/auth';
+import { ensureOnline } from '@/lib/data';
 import { Camera, Loader2, Check } from 'lucide-react';
 
 interface ProfileModalProps {
@@ -55,6 +56,7 @@ export default function ProfileModal({ open, onClose }: ProfileModalProps) {
   }, [open, user]);
 
   const handleAvatarClick = () => {
+    if (!ensureOnline('修改头像')) return;
     fileInputRef.current?.click();
   };
 
@@ -76,6 +78,7 @@ export default function ProfileModal({ open, onClose }: ProfileModalProps) {
 
   const handleSaveNickname = async () => {
     if (!user) return;
+    if (!ensureOnline('修改昵称')) return;
     const trimmed = nickname.trim();
     if (!trimmed) {
       toast.warning('昵称不能为空');

@@ -9,6 +9,7 @@
  */
 import { supabase, TABLES } from './supabase';
 import { useStore } from '@/stores/useStore';
+import { useToastStore } from '@/components/Toast';
 import type { AppState } from './types';
 import { debounce } from './utils';
 
@@ -24,6 +25,16 @@ const SAVE_DEBOUNCE = 2000;
 export function isOffline(): boolean {
   const { user, dataLoaded, syncStatus } = useStore.getState();
   return !!user && dataLoaded && syncStatus === 'offline';
+}
+
+/**
+ * 操作前的离线守卫：离线时给出提示并返回 false。
+ * 用于写操作入口，避免 mutateData 静默拦截后仍提示“操作成功”的矛盾反馈。
+ */
+export function ensureOnline(action: string): boolean {
+  if (!isOffline()) return true;
+  useToastStore.getState().push('warning', `当前处于离线状态，仅可查看数据，无法${action}`);
+  return false;
 }
 
 /* ---------- 本地数据读写 ---------- */

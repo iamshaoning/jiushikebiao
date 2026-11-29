@@ -25,6 +25,7 @@ import {
 import { findConflictingCourses } from '@/lib/conflict';
 import { calculateEndTimeFromDuration, generateColor, generateId } from '@/lib/utils';
 import { recordAddCourse, recordBatchAddCourses, recordUpdateCourse } from '@/lib/history';
+import { ensureOnline } from '@/lib/data';
 
 interface CourseFormModalProps {
   open: boolean;
@@ -177,6 +178,7 @@ export default function CourseFormModal({
 
   // 提交表单（支持单日/批量多日添加）
   const handleSubmit = () => {
+    if (!ensureOnline(isEdit ? '修改课程' : '添加课程')) return;
     // 冻结课程编辑：手动输入模式，不校验学生选择
     if (!isFrozenEdit && selectedStudentIds.length === 0) {
       toast.warning('请选择学生');

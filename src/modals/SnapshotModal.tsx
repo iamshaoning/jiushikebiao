@@ -16,6 +16,7 @@ import {
   deleteSnapshot,
 } from '@/lib/snapshot';
 import type { Snapshot, SnapshotType } from '@/lib/types';
+import { ensureOnline } from '@/lib/data';
 import { Camera, Plus, Clock, RefreshCw, Trash2, Replace } from 'lucide-react';
 
 interface SnapshotModalProps {
@@ -61,6 +62,7 @@ export default function SnapshotModal({ open, onClose }: SnapshotModalProps) {
   }, [open, refresh]);
 
   const handleCreate = () => {
+    if (!ensureOnline('创建快照')) return;
     const snap = createSnapshot('manual', '手动快照');
     if (snap) {
       toast.success('快照创建成功');
@@ -72,6 +74,7 @@ export default function SnapshotModal({ open, onClose }: SnapshotModalProps) {
 
   const handleRestore = async () => {
     if (!confirmRestore) return;
+    if (!ensureOnline('恢复快照')) return;
     setRestoring(true);
     const ok = await restoreSnapshot(confirmRestore.id);
     setRestoring(false);
@@ -86,6 +89,7 @@ export default function SnapshotModal({ open, onClose }: SnapshotModalProps) {
 
   const handleDelete = () => {
     if (!confirmDelete) return;
+    if (!ensureOnline('删除快照')) return;
     const ok = deleteSnapshot(confirmDelete.id);
     setConfirmDelete(null);
     if (ok) {
@@ -98,6 +102,7 @@ export default function SnapshotModal({ open, onClose }: SnapshotModalProps) {
 
   const handleOverwrite = () => {
     if (!confirmOverwrite) return;
+    if (!ensureOnline('覆盖快照')) return;
     // 覆盖 = 先删除旧快照腾出配额，再创建新快照
     // （若先创建会触发配额trim丢弃最旧快照，再删除旧快照会导致额外数据丢失）
     const overwriteId = confirmOverwrite.id;

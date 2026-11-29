@@ -5,7 +5,8 @@
  * - 升级计划一次仅允许一个 pending；执行记录 lastUpgrade 只保留最新一条
  * - 执行时幂等校验：本次 newTermStart 已在 lastUpgrade 中存在则拒绝
  * - 升级只改学生年级 + 预设课时费，机构不变
- * - 旧课程（date < 新学期日期）标记 frozen 冻结，级联解除
+ * - 旧课程（date < 新学期日期）且包含本次升级学生的，标记 frozen 冻结，级联解除；
+ *   不含升级学生的旧课程保持可编辑（避免误冻结无关学生的历史课程）
  * - 新学期课程（date >= 新学期日期）：升级学生的 grades 快照更新，
  *   一对一费用按新预设课时费重算并保存（多人课手填不动）
  */
@@ -13,7 +14,7 @@ import { useStore } from '@/stores/useStore';
 import { supabase, TABLES } from './supabase';
 import { saveImmediate } from './data';
 import { recordUpgrade, recordUpgradePlan, type UpgradeState } from './history';
-import type { AppState, Course, UpgradeGradeConfig, UpgradeOrgConfig, UpgradePlan, UpgradeRecord } from './types';
+import type { AppState, Course, Student, UpgradeGradeConfig, UpgradeOrgConfig, UpgradePlan, UpgradeRecord } from './types';
 
 /** 本地日期 YYYY-MM-DD */
 export function todayStr(): string {
@@ -30,6 +31,80 @@ export function isUpgradeDue(plan: UpgradePlan, today: string): boolean {
 /** 是否存在进行中的计划 */
 export function hasActivePlan(state: AppState): boolean {
   return !!state.upgradePlan && state.upgradePlan.status === 'pending';
+}
+
+/** 升级影响预览（仅用于确认面板核对，不修改数据） */
+export interface UpgradeImpactStudent {
+  id: string;
+  name: string;
+  organization: string;
+  fromGrade: string;
+  toGrade: string;
+  oldFee: number;
+  newFee: number;
+}
+
+export interface UpgradeImpact {
+  newTermStart: string;
+  students: UpgradeImpactStudent[];
+  /** 将被冻结的历史课程数量（仅包含本次升级学生的旧课程） */
+  frozenCourseCount: number;
+}
+
+/**
+ * 计算升级影响范围，规则与 executeUpgrade 保持一致：
+ * - 仅统计当前年级匹配配置且目标年级非空、被勾选的学生
+ * - 冻结课程 = 未冻结 + 日期早于新学期 + 包含升级学生
+ */
+export function computeUpgradeImpact(
+  plan: UpgradePlan,
+  students: Student[],
+  courses: Course[],
+): UpgradeImpact {
+  const studentMap = new Map(students.map((s) => [s.id, s]));
+  const upgradeInfo = new Map<string, { target: string; feeIncrease: number }>();
+  plan.orgs
+    .filter((o) => o.studentIds.length > 0)
+    .forEach((o) => {
+      o.studentIds.forEach((sid) => {
+        if (upgradeInfo.has(sid)) return;
+        const student = studentMap.get(sid);
+        if (!student) return;
+        const cfg = o.grades.find((g) => g.grade === student.grade);
+        if (cfg?.target) {
+          upgradeInfo.set(sid, { target: cfg.target, feeIncrease: cfg.feeIncrease || 0 });
+        }
+      });
+    });
+
+  const impactStudents: UpgradeImpactStudent[] = [...upgradeInfo.entries()]
+    .map(([id, info]) => {
+      const s = studentMap.get(id)!;
+      const oldFee = s.fees?.['一对一'] ?? 0;
+      return {
+        id,
+        name: s.name,
+        organization: s.organization,
+        fromGrade: s.grade,
+        toGrade: info.target,
+        oldFee,
+        newFee: oldFee + info.feeIncrease,
+      };
+    })
+    .sort(
+      (a, b) =>
+        (a.organization || '').localeCompare(b.organization || '') ||
+        (a.name || '').localeCompare(b.name || ''),
+    );
+
+  const frozenCourseCount = courses.filter(
+    (c) =>
+      !c.frozen &&
+      c.date < plan.newTermStart &&
+      c.studentIds.some((sid) => upgradeInfo.has(sid)),
+  ).length;
+
+  return { newTermStart: plan.newTermStart, students: impactStudents, frozenCourseCount };
 }
 
 /** 保存升级计划（若已有 pending 计划则拒绝） */
@@ -152,12 +227,13 @@ export async function executeUpgrade(plan: UpgradePlan): Promise<{ ok: boolean; 
     });
 
     // 2. 处理课程：
-    //    - date < 新学期日期：标记 frozen 冻结
+    //    - date < 新学期日期：仅当课程包含本次升级学生时冻结，保留其历史年级/费用快照
     //    - date >= 新学期日期：升级学生的 grades 快照更新 + 一对一费用按新预设课时费重算
     draft.courses = draft.courses.map((c: Course) => {
       if (c.frozen) return c;
       if (c.date < plan.newTermStart) {
-        return { ...c, frozen: true };
+        const hasUpgradedStudent = c.studentIds.some((sid) => upgradeInfo.has(sid));
+        return hasUpgradedStudent ? { ...c, frozen: true } : c;
       }
       let changed = false;
       const newGrades = [...(c.grades || [])];

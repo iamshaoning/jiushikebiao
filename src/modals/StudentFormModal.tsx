@@ -12,6 +12,8 @@ import { useToast } from '@/components/Toast';
 import type { Student } from '@/lib/types';
 import { generateId, generateColor, setColorAssignment } from '@/lib/utils';
 import { recordAddStudents, recordUpdateStudent } from '@/lib/history';
+import { ensureOnline } from '@/lib/data';
+import { STUDENT_NOTE_MAX, sanitizeStudentNote } from '@/lib/student';
 
 interface StudentFormModalProps {
   open: boolean;
@@ -45,6 +47,7 @@ export default function StudentFormModal({
   const [grade, setGrade] = useState('');
   const [fee, setFee] = useState(0);
   const [duration, setDuration] = useState(120);
+  const [note, setNote] = useState('');
 
   useEffect(() => {
     if (!open) return;
@@ -54,22 +57,26 @@ export default function StudentFormModal({
       setGrade(editStudent.grade);
       setFee(editStudent.fees?.['一对一'] ?? 0);
       setDuration(editStudent.fees?.['一对一_duration'] ?? 120);
+      setNote(editStudent.note ?? '');
     } else {
       setName('');
       setOrganization(organizations[0] || '');
       setGrade(grades[0] || '');
       setFee(0);
       setDuration(120);
+      setNote('');
     }
   }, [open, editStudent]);
 
   const handleSubmit = () => {
+    if (!ensureOnline(isEdit ? '修改学生信息' : '添加学生')) return;
     if (!name.trim()) {
       toast.warning('请输入学生姓名');
       return;
     }
 
     const names = parseNames(name);
+    const noteValue = sanitizeStudentNote(note);
 
     if (isEdit && editStudent) {
       // 编辑单个学生
@@ -83,6 +90,7 @@ export default function StudentFormModal({
         organization,
         grade,
         fees: { '一对一': fee, '一对一_duration': duration },
+        note: noteValue,
       };
 
       const beforeCourses = courses.filter((c) => (c.studentIds || []).includes(editStudent.id));
@@ -130,6 +138,7 @@ export default function StudentFormModal({
         organization,
         grade,
         fees: { '一对一': fee, '一对一_duration': duration },
+        note: noteValue,
       }));
 
       mutateData((draft) => {
@@ -155,6 +164,9 @@ export default function StudentFormModal({
 
     onClose();
   };
+
+  // 批量添加时，备注提示替换默认占位文案
+  const isBatchNames = !isEdit && parseNames(name).length > 1;
 
   return (
     <Modal
@@ -232,6 +244,26 @@ export default function StudentFormModal({
               placeholder="120"
             />
           </div>
+        </div>
+
+        {/* 备注（选填） */}
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="block text-xs text-gray-500">备注（选填）</label>
+            <span className="text-xs text-gray-400 tabular-nums">
+              {note.length}/{STUDENT_NOTE_MAX}
+            </span>
+          </div>
+          <textarea
+            value={note}
+            onChange={(e) => setNote(e.target.value.slice(0, STUDENT_NOTE_MAX))}
+            className="input-field resize-none"
+            rows={3}
+            maxLength={STUDENT_NOTE_MAX}
+            placeholder={
+              isBatchNames ? '备注会应用到本批全部学生' : '如：学校、家长要求等'
+            }
+          />
         </div>
       </div>
     </Modal>

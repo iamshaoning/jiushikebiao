@@ -40,6 +40,7 @@ import PageLoading from '@/components/PageLoading';
 import ScrollHelperButton from '@/components/ScrollHelperButton';
 import Marquee from '@/components/Marquee';
 import { DESKTOP_MEDIA_QUERY, isMobileViewport } from '@/lib/breakpoints';
+import { ensureOnline } from '@/lib/data';
 
 const WEEKDAYS = ['一', '二', '三', '四', '五', '六', '日'];
 
@@ -589,6 +590,7 @@ export default function Calendar() {
         message: msg,
         type: 'delete',
         onConfirm: () => {
+          if (!ensureOnline('删除课程')) return;
           const deletedCourses = courses.filter((c) => selectedCourseIds.includes(c.id));
           batchDeleteCourses(selectedCourseIds);
           if (deletedCourses.length === 1) {
@@ -616,6 +618,7 @@ export default function Calendar() {
         message: msg,
         type: 'delete',
         onConfirm: () => {
+          if (!ensureOnline('删除课程')) return;
           selectedDates.forEach((date) => deleteDayCourses(date));
           if (dateCount === 1) {
             recordDeleteDayCourses(selectedDates[0], allDeleted);
@@ -661,6 +664,7 @@ export default function Calendar() {
   // 粘贴课程（支持批量多日期）
   const handlePaste = () => {
     if (selectedDates.length === 0) return;
+    if (!ensureOnline('粘贴课程')) return;
 
     let result;
     if (selectedDates.length === 1) {
@@ -694,6 +698,7 @@ export default function Calendar() {
     skipped: typeof conflictData.conflicts,
     overridden: typeof conflictData.conflicts,
   ) => {
+    if (!ensureOnline(conflictData.source === 'add' ? '添加课程' : '粘贴课程')) return;
     const source = conflictData.source;
     const overrideIds = overridden.flatMap((o) => o.conflictingCourses.map((c) => c.id));
     const allToAdd = [...conflictData.added, ...overridden.map((o) => o.newCourse)];

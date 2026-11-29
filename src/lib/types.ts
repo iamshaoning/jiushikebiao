@@ -13,6 +13,8 @@ export interface Student {
   organization: string;
   grade: string;
   fees: StudentFees;
+  /** 备注（选填，最长 200 字，仅作文本展示） */
+  note?: string;
 }
 
 /** 课型 */

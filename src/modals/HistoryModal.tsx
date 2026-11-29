@@ -37,6 +37,7 @@ import {
   CalendarClock,
 } from 'lucide-react';
 import type { Course, Student, UpgradePlan } from '@/lib/types';
+import { ensureOnline } from '@/lib/data';
 
 interface HistoryModalProps {
   open: boolean;
@@ -164,6 +165,7 @@ function renderStudentDiff(before: Student, after: Student): ReactNode {
     grade: (before.grade || '') !== (after.grade || ''),
     fee: (before.fees?.['一对一'] ?? 0) !== (after.fees?.['一对一'] ?? 0),
     duration: (before.fees?.['一对一_duration'] ?? 0) !== (after.fees?.['一对一_duration'] ?? 0),
+    note: (before.note || '') !== (after.note || ''),
   };
   const renderRow = (s: Student, label: string) => (
     <div className="text-xs flex items-center gap-1 flex-wrap">
@@ -177,6 +179,12 @@ function renderStudentDiff(before: Student, after: Student): ReactNode {
       {renderCourseField('课时费', `¥${s.fees?.['一对一'] ?? 0}`, changed.fee)}
       {renderSep()}
       {renderCourseField('时长', `${s.fees?.['一对一_duration'] ?? 120}分钟`, changed.duration)}
+      {changed.note && (
+        <>
+          {renderSep()}
+          {renderCourseField('备注', s.note || '未设置', true)}
+        </>
+      )}
     </div>
   );
   return (
@@ -522,6 +530,7 @@ export default function HistoryModal({ open, onClose }: HistoryModalProps) {
   }, [open, refresh]);
 
   const handleUndo = (id: string) => {
+    if (!ensureOnline('撤销操作')) return;
     const ok = undoAction(id);
     if (ok) {
       toast.success('已撤销');
@@ -532,6 +541,7 @@ export default function HistoryModal({ open, onClose }: HistoryModalProps) {
   };
 
   const handleRedo = (id: string) => {
+    if (!ensureOnline('重做操作')) return;
     const ok = redoAction(id);
     if (ok) {
       toast.success('已重做');
@@ -542,6 +552,7 @@ export default function HistoryModal({ open, onClose }: HistoryModalProps) {
   };
 
   const handleClear = () => {
+    if (!ensureOnline('清空历史记录')) return;
     clearHistory(user?.id);
     setConfirmClear(false);
     toast.success('历史记录已清空');

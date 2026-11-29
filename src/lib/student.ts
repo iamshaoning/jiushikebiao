@@ -8,16 +8,28 @@ import { useStore } from '@/stores/useStore';
 import type { Student, StudentFees } from './types';
 import { generateColor } from './utils';
 
+/** 学生备注最大长度 */
+export const STUDENT_NOTE_MAX = 200;
+
+/** 清洗学生备注：去控制字符、统一换行、去首尾空白并截断到上限 */
+export function sanitizeStudentNote(input: string): string {
+  return input
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .replace(/\r\n/g, '\n')
+    .trim()
+    .slice(0, STUDENT_NOTE_MAX);
+}
+
 /* ---------- CRUD ---------- */
 
 /**
- * 批量更新学生字段（机构/年级/费用）
+ * 批量更新学生字段（机构/年级/费用/备注）
  * 机构变化时级联更新课程的 organizations/colors 冗余字段
  * fees 为 Partial<StudentFees>，仅更新提供的字段
  */
 export function batchUpdateStudents(
   ids: string[],
-  patch: { organization?: string; grade?: string; fees?: Partial<StudentFees> },
+  patch: { organization?: string; grade?: string; fees?: Partial<StudentFees>; note?: string },
 ): void {
   if (ids.length === 0) return;
   const idSet = new Set(ids);
@@ -30,6 +42,7 @@ export function batchUpdateStudents(
       if (newOrg !== undefined) updated.organization = newOrg;
       if (patch.grade !== undefined) updated.grade = patch.grade;
       if (patch.fees !== undefined) updated.fees = { ...s.fees, ...patch.fees };
+      if (patch.note !== undefined) updated.note = patch.note;
       return updated;
     });
 
@@ -75,14 +88,15 @@ export function batchUpdateStudents(
 
 /* ---------- 查询/过滤/排序 ---------- */
 
-/** 按姓名或机构过滤（不排序，由调用方决定排序策略） */
+/** 按姓名、机构或备注过滤（不排序，由调用方决定排序策略） */
 export function filterStudents(students: Student[], term: string): Student[] {
   const t = term.trim().toLowerCase();
   if (!t) return students;
   return students.filter(
     (s) =>
       (s.name || '').toLowerCase().includes(t) ||
-      (s.organization || '').toLowerCase().includes(t),
+      (s.organization || '').toLowerCase().includes(t) ||
+      (s.note || '').toLowerCase().includes(t),
   );
 }
 

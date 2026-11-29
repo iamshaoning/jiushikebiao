@@ -113,9 +113,12 @@ import {
   sortStudentsByName,
   groupStudentsByOrg,
   batchUpdateStudents,
+  sanitizeStudentNote,
+  STUDENT_NOTE_MAX,
 } from '@/lib/student';
 import { generateColor, scrollMainToTop } from '@/lib/utils';
 import { isDesktopViewport } from '@/lib/breakpoints';
+import { ensureOnline } from '@/lib/data';
 import { recordDeleteStudent, recordBatchDeleteStudents, recordBatchUpdateStudents } from '@/lib/history';
 import type { Student, StudentFees } from '@/lib/types';
 import {
@@ -126,6 +129,7 @@ import {
   Rocket,
   UserRoundX,
   GripVertical,
+  Bird,
 } from 'lucide-react';
 
 export default function Students() {
@@ -171,6 +175,7 @@ export default function Students() {
   const [batchGrade, setBatchGrade] = useState('');
   const [batchFee, setBatchFee] = useState('');
   const [batchDuration, setBatchDuration] = useState('');
+  const [batchNote, setBatchNote] = useState('');
 
   // 拖拽框选
   const [isDragging, setIsDragging] = useState(false);
@@ -622,6 +627,7 @@ export default function Students() {
       setBatchGrade('');
       setBatchFee('');
       setBatchDuration('');
+      setBatchNote('');
       setBatchEditOpen(true);
     }
   };
@@ -644,6 +650,7 @@ export default function Students() {
       message: msg,
       type: 'delete',
       onConfirm: () => {
+        if (!ensureOnline('删除学生')) return;
         // 级联删除关联课程
         const deleteCourseIds = new Set(affectedCourses.map((c) => c.id));
         useStore.getState().mutateData((draft) => {
@@ -660,18 +667,27 @@ export default function Students() {
 
   // 批量编辑提交
   const handleBatchEditSubmit = () => {
-    const patch: { organization?: string; grade?: string; fees?: Partial<StudentFees> } = {};
+    const patch: {
+      organization?: string;
+      grade?: string;
+      fees?: Partial<StudentFees>;
+      note?: string;
+    } = {};
     if (batchOrg) patch.organization = batchOrg;
     if (batchGrade) patch.grade = batchGrade;
     const fees: Partial<StudentFees> = {};
     if (batchFee !== '') fees['一对一'] = parseFloat(batchFee) || 0;
     if (batchDuration !== '') fees['一对一_duration'] = parseInt(batchDuration) || 120;
     if (Object.keys(fees).length > 0) patch.fees = fees;
+    // 备注留空表示不修改；有内容时统一清洗后覆盖
+    const noteValue = sanitizeStudentNote(batchNote);
+    if (noteValue) patch.note = noteValue;
 
     if (Object.keys(patch).length === 0) {
       toast.warning('请至少修改一项');
       return;
     }
+    if (!ensureOnline('批量修改学生')) return;
     const beforeStudents = students.filter((s) => selectedStudentIds.includes(s.id));
     const beforeCourses = courses.filter((c) =>
       (c.studentIds || []).some((sid) => selectedStudentIds.includes(sid)),
@@ -717,6 +733,15 @@ export default function Students() {
         <span className="student-card-fee justify-self-start truncate">
           {Math.round(fee)}元/{duration}分钟
         </span>
+        {student.note?.trim() && (
+          <span
+            className="col-span-3 min-w-0 flex items-center gap-1 text-xs text-gray-500"
+            title={student.note}
+          >
+            <Bird className="w-3 h-3 shrink-0" />
+            <span className="truncate">{student.note}</span>
+          </span>
+        )}
       </div>
     );
   };
@@ -971,6 +996,23 @@ export default function Students() {
                 placeholder="不改"
               />
             </div>
+          </div>
+          {/* 备注：留空不修改，填写后覆盖所选学生的备注 */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs text-gray-500">备注</label>
+              <span className="text-xs text-gray-400 tabular-nums">
+                {batchNote.length}/{STUDENT_NOTE_MAX}
+              </span>
+            </div>
+            <textarea
+              value={batchNote}
+              onChange={(e) => setBatchNote(e.target.value.slice(0, STUDENT_NOTE_MAX))}
+              className="input-field resize-none"
+              rows={3}
+              maxLength={STUDENT_NOTE_MAX}
+              placeholder="留空则不修改；填写后将覆盖所选学生的备注"
+            />
           </div>
         </div>
       </Modal>

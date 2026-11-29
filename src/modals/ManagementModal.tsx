@@ -16,6 +16,7 @@ import {
   removeColorAssignment,
 } from '@/lib/utils';
 import { recordManageItem, type ManageState } from '@/lib/history';
+import { ensureOnline, isOffline } from '@/lib/data';
 import {
   School,
   GraduationCap,
@@ -72,7 +73,8 @@ export default function ManagementModal({ open, onClose, type }: ManagementModal
       // 清理颜色映射中不在列表里的脏数据（如已删除的年级/机构残留）
       const validKeys = new Set(items);
       const dirtyKeys = Object.keys(colors).filter((k) => !validKeys.has(k));
-      if (dirtyKeys.length > 0) {
+      // 离线时静默跳过清理，避免仅打开弹窗就触发离线提示
+      if (!isOffline() && dirtyKeys.length > 0) {
         mutateData((draft) => {
           const cm = (draft as any)[colorsKey] as Record<string, string>;
           dirtyKeys.forEach((k) => delete cm[k]);
@@ -86,6 +88,7 @@ export default function ManagementModal({ open, onClose, type }: ManagementModal
 
   /* 添加（支持批量） */
   const handleAdd = () => {
+    if (!ensureOnline(`添加${itemName}`)) return;
     const names = parseNames(newItem);
     if (names.length === 0) {
       toast.warning(`请输入${itemName}名称`);
@@ -137,6 +140,7 @@ export default function ManagementModal({ open, onClose, type }: ManagementModal
 
   const handleEditSubmit = () => {
     if (!editing) return;
+    if (!ensureOnline(`修改${itemName}名称`)) return;
     const { oldVal, newVal } = editing;
     const trimmed = newVal.trim();
     if (!trimmed || trimmed === oldVal) {
@@ -230,6 +234,7 @@ export default function ManagementModal({ open, onClose, type }: ManagementModal
   /* 删除（不级联清空学生/课程字段，仅从列表移除+清颜色映射） */
   const handleDeleteConfirm = () => {
     if (!deleteTarget) return;
+    if (!ensureOnline(`删除${itemName}`)) return;
     const val = deleteTarget;
     const before: ManageState = {
       list: items.slice(),
@@ -260,6 +265,7 @@ export default function ManagementModal({ open, onClose, type }: ManagementModal
   /* 颜色选择 */
   const handleColorPick = (newColor: string) => {
     if (!colorPicker) return;
+    if (!ensureOnline(`修改${itemName}颜色`)) return;
     const item = colorPicker.item;
     const before: ManageState = {
       list: items.slice(),

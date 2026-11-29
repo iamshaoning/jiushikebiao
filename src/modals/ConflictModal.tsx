@@ -127,7 +127,7 @@ export default function ConflictModal({
                 >
                   <span className="flex-1">
                     {c.frozen && (
-                      <span className="inline-flex items-center px-1 py-0.5 mr-1 rounded text-[10px] text-[#38bdf8] bg-[#e0f2fe] align-middle">
+                      <span className="inline-flex items-center px-1 py-0.5 mr-1 rounded text-xs text-[#38bdf8] bg-[#e0f2fe] align-middle">
                         冻结
                       </span>
                     )}
