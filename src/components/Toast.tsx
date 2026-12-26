@@ -111,11 +111,11 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: () => void }) {
     <div
       className={`pointer-events-auto flex items-start gap-3 p-3 pr-2 rounded-lg border ${cfg.border} ${cfg.bg} shadow-card animate-slide-up min-w-[200px] w-fit max-w-md`}
     >
-      <Icon className={`w-5 h-5 mt-0.5 flex-shrink-0 ${cfg.color}`} />
+      <Icon className={`w-5 h-5 mt-0.5 shrink-0 ${cfg.color}`} />
       <div className="flex-1 min-w-0 text-sm text-gray-800 leading-relaxed break-words">{toast.message}</div>
       <button
         onClick={onClose}
-        className="p-1 rounded hover:bg-ink-50 text-gray-400 hover:text-ink-700 flex-shrink-0"
+        className="p-1 rounded hover:bg-ink-50 text-gray-400 hover:text-ink-700 shrink-0"
         aria-label="关闭"
       >
         <X className="w-3.5 h-3.5" />

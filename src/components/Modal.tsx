@@ -162,7 +162,7 @@ export default function Modal({
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
         tabIndex={-1}
-        className={`bg-[var(--bg-modal)] rounded-xl2 shadow-lift w-full ${width} max-h-[calc(100dvh-var(--mobile-chrome-h)-16px)] desktop:max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden transition-[transform,opacity] duration-[var(--motion-base)] focus:outline-none ${visible ? 'translate-y-0 opacity-100 scale-100' : 'translate-y-4 opacity-0 scale-95'}`}
+        className={`bg-[var(--bg-modal)] rounded-xl2 shadow-lift w-full ${width} max-h-[calc(100dvh-var(--mobile-chrome-h)-16px)] desktop:max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden transition-[transform,opacity] duration-[var(--motion-base)] focus:outline-hidden ${visible ? 'translate-y-0 opacity-100 scale-100' : 'translate-y-4 opacity-0 scale-95'}`}
         onKeyDown={trapTab}
         onClick={(e) => e.stopPropagation()}
         style={{ transitionTimingFunction: 'var(--ease-emphasized)' }}

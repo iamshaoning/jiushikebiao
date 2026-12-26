@@ -162,7 +162,7 @@ export default function ConfirmDialog({
           </div>
           <p
             id={msgId}
-            className="text-sm leading-relaxed text-center"
+            className="text-sm leading-relaxed text-center text-balance"
             style={{ color: 'var(--text-primary)' }}
           >
             {message}

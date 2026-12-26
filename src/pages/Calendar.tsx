@@ -611,7 +611,7 @@ export default function Calendar() {
       });
       const msg =
         dateCount === 1
-          ? `确定要删除 ${selectedDates[0]} 的全部课程吗？`
+          ? `确定删除 ${selectedDates[0]} 当天的全部课程？`
           : `确定要删除 ${dateCount} 天的共 ${allDeleted.length} 节课程吗？`;
       setConfirm({
         open: true,
@@ -857,7 +857,7 @@ export default function Calendar() {
                       return (
                         <div
                           key={course.id}
-                          className={`course-tag-item rounded grow basis-[150px] min-w-[150px] relative cursor-pointer transition-[box-shadow,transform,border-color] ${
+                          className={`course-tag-item rounded grow basis-[150px] min-w-[150px] leading-4 relative cursor-pointer transition-[box-shadow,transform,border-color] ${
                             isSelectedCourse ? 'is-selected' : ''
                           }`}
                           style={{
@@ -886,7 +886,7 @@ export default function Calendar() {
                                 return (
                                   <span
                                     key={idx}
-                                    className="shrink-0 px-1 py-0.5 rounded text-[10px]"
+                                    className="shrink-0 px-1 py-0.5 rounded text-[10px] leading-4"
                                     style={{
                                       backgroundColor: `color-mix(in srgb, ${color} 20%, transparent)`,
                                       color,
@@ -899,11 +899,11 @@ export default function Calendar() {
                             </Marquee>
                             {/* 时间 + 费用 */}
                             <div className="flex items-center justify-between">
-                              <span className="text-[10px] text-gray-500 whitespace-nowrap">
+                              <span className="text-[10px] leading-4 text-gray-500 whitespace-nowrap">
                                 {course.startTime}-{calculateEndTimeFromDuration(course.startTime, course.duration)}
                               </span>
                               {feeHtml && (
-                                <span className="text-[10px] text-gray-600">{feeHtml}</span>
+                                <span className="text-[10px] leading-4 text-gray-600">{feeHtml}</span>
                               )}
                             </div>
                           </div>
@@ -1041,7 +1041,7 @@ export default function Calendar() {
                               return (
                                 <span
                                   key={idx}
-                                  className="shrink-0 px-1 py-0.5 rounded text-[10px]"
+                                  className="shrink-0 px-1 py-0.5 rounded text-[10px] leading-4"
                                   style={{
                                     backgroundColor: `color-mix(in srgb, ${color} 20%, transparent)`,
                                     color,
@@ -1058,7 +1058,7 @@ export default function Calendar() {
                               {course.startTime}-{calculateEndTimeFromDuration(course.startTime, course.duration)}
                             </span>
                             {feeHtml && (
-                              <span className="text-[10px] text-gray-600">
+                              <span className="text-[10px] leading-4 text-gray-600">
                                 {feeHtml}
                               </span>
                             )}

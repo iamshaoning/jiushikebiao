@@ -611,7 +611,7 @@ export default function HistoryModal({ open, onClose }: HistoryModalProps) {
                 }`}
               >
                 <div className="flex items-center gap-3 p-3">
-                  <Icon className={`w-4 h-4 flex-shrink-0 ${meta.color}`} />
+                  <Icon className={`w-4 h-4 shrink-0 ${meta.color}`} />
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-medium text-gray-800">
                       {record.description}

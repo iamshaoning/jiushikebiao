@@ -150,7 +150,7 @@ export default function PieChart({
             onMouseLeave={() => setHoverIdx(null)}
           >
             <span
-              className="w-3 h-3 rounded-sm shrink-0"
+              className="w-3 h-3 rounded-xs shrink-0"
               style={{ backgroundColor: seg.color }}
             />
             <span className="text-gray-600 truncate flex-1">

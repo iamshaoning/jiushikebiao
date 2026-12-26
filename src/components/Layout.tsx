@@ -399,7 +399,7 @@ export default function Layout() {
               <Link
                 key={item.to}
                 to={item.to}
-                className={`flex-shrink-0 px-4 py-2 rounded-lg text-sm transition-colors ${
+                className={`shrink-0 px-4 py-2 rounded-lg text-sm transition-colors ${
                   active
                     ? 'text-amber-200 font-medium bg-ink-600/50'
                     : 'text-ink-100/70 hover:text-white'

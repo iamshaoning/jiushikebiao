@@ -858,7 +858,7 @@ export default function Students() {
           sensors={sensors}
           collisionDetection={closestCenter}
           onDragStart={handleOrgDragStart}
-          onDragOver={handleOrgDragOver}
+          onDragMove={handleOrgDragOver}
           onDragEnd={handleOrgDragEnd}
           onDragCancel={handleOrgDragCancel}
         >

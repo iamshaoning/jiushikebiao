@@ -140,7 +140,7 @@ export default function SnapshotModal({ open, onClose }: SnapshotModalProps) {
         className="p-3 border border-ink-200 rounded-lg mb-2 min-h-[70px] flex justify-between items-center bg-white"
       >
         <div className="flex items-center gap-2 min-w-0">
-          <Icon className={`w-4 h-4 flex-shrink-0 ${meta.color}`} />
+          <Icon className={`w-4 h-4 shrink-0 ${meta.color}`} />
           <div className="min-w-0">
             <div className="text-sm font-medium text-gray-800">
               {formatTime(snap.createdAt)}
@@ -151,7 +151,7 @@ export default function SnapshotModal({ open, onClose }: SnapshotModalProps) {
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-1 flex-shrink-0">
+        <div className="flex items-center gap-1 shrink-0">
           <button
             onClick={() => setConfirmRestore(snap)}
             disabled={restoring}
