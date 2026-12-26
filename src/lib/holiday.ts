@@ -4,7 +4,7 @@
  * 封装 chinese-days npm 包，重写自课表 calendarRenderService.getDateInfo
  * - getDayDetail(dateStr) → { isWorkday, isHoliday, isInLieu, name }
  */
-import * as chineseDays from 'chinese-days';
+import chineseDays from 'chinese-days';
 import type { CSSProperties } from 'react';
 
 export interface DateInfo {
