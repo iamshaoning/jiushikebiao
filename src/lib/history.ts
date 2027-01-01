@@ -255,7 +255,7 @@ export function recordRestoreSnapshot(
     type: 'restore-snapshot',
     timestamp: Date.now(),
     userid: '',
-    description: `恢复${meta.snapshotType}快照 (${meta.snapshotDate})`,
+    description: `恢复${meta.snapshotType}备份 (${meta.snapshotDate})`,
     meta: {
       previousData: clone(previousData),
       snapshotData: clone(snapshotData),

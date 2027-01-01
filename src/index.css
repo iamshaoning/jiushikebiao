@@ -306,7 +306,7 @@ html.boot-sk-active .boot-sk-dark::after {
     rgba(255, 255, 255, 0) 68%
   );
 }
-/* 仅图标控件（快照/历史/公告/头像等）：隐藏原图标，用占位块替代 */
+/* 仅图标控件（备份/历史/公告/头像等）：隐藏原图标，用占位块替代 */
 html.boot-sk-active .boot-sk-icon > * {
   visibility: hidden !important;
 }

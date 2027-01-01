@@ -74,7 +74,13 @@ export default function AnnouncementsModal({ open, onClose }: AnnouncementsModal
   }, [open]);
 
   return (
-    <Modal open={open} onClose={onClose} title="公告板" width="max-w-lg">
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="公告板"
+      icon={<Bell className="w-4 h-4" />}
+      width="max-w-lg"
+    >
       {loading ? (
         <div className="text-center py-10 text-gray-500">加载中...</div>
       ) : announcements.length === 0 ? (

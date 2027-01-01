@@ -23,7 +23,7 @@ import {
 import type { UpgradePlan, UpgradeOrgConfig } from '@/lib/types';
 import { ensureOnline } from '@/lib/data';
 import { generateColor } from '@/lib/utils';
-import { ArrowRight, Info, AlertTriangle } from 'lucide-react';
+import { ArrowRight, Info, AlertTriangle, Rocket, Trash2 } from 'lucide-react';
 
 export type UpgradeModalMode = 'create' | 'remind' | 'confirm';
 
@@ -234,14 +234,31 @@ export default function UpgradeModal({
   };
 
   /* ---------- 上次升级记录提示条 ---------- */
+  // 清理上次升级记录（仅清除提醒信息，不影响已升级的学生数据）
+  const handleClearLastUpgrade = () => {
+    useStore.getState().replaceData({ lastUpgrade: null, lastupdated: Date.now() });
+    toast.success('已清理上次升级记录');
+  };
   const lastUpgradeBanner = (
     <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-700">
       <Info className="w-4 h-4 shrink-0" />
-      <span>
+      <span className="flex-1 min-w-0">
         {lastUpgrade
           ? `上次升级记录：${lastUpgrade.newTermStart} 起执行，共升级 ${lastUpgrade.studentCount} 名学生`
           : '尚未执行过年级升级，本次为首次升级'}
       </span>
+      {lastUpgrade && (
+        <button
+          type="button"
+          onClick={handleClearLastUpgrade}
+          className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-md font-medium bg-amber-100/80 hover:bg-amber-100 transition-colors"
+          title="清理升级记录"
+          aria-label="清理升级记录"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+          清理
+        </button>
+      )}
     </div>
   );
 
@@ -359,12 +376,8 @@ export default function UpgradeModal({
         <Modal
           open={open}
           onClose={onClose}
-          title={
-            <span className="flex items-center gap-1.5">
-              <AlertTriangle className="w-4 h-4 text-amber-500" />
-              新学期升级提醒
-            </span>
-          }
+          title="新学期升级提醒"
+          icon={<AlertTriangle className="w-4 h-4 text-amber-500" />}
           width="max-w-md"
           footer={
             <>
@@ -429,6 +442,7 @@ export default function UpgradeModal({
         open={open}
         onClose={onClose}
         title={isConfirm ? '确认执行年级升级' : '创建年级升级计划'}
+        icon={<Rocket className="w-4 h-4" />}
         width="max-w-xl"
         footer={
           <>

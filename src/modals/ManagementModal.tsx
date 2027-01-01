@@ -319,12 +319,8 @@ export default function ManagementModal({ open, onClose, type }: ManagementModal
       <Modal
         open={open}
         onClose={onClose}
-        title={
-          <span className="flex items-center gap-1.5">
-            {isOrg ? <School className="w-4 h-4" /> : <GraduationCap className="w-4 h-4" />}
-            {itemName}管理
-          </span>
-        }
+        title={`${itemName}管理`}
+        icon={isOrg ? <School className="w-4 h-4" /> : <GraduationCap className="w-4 h-4" />}
       >
         <div className="space-y-4">
           {/* 批量添加 */}

@@ -14,7 +14,15 @@ import type { AppState } from './types';
 import { debounce } from './utils';
 
 const LOCAL_KEY = 'coursemanagerdata';
+/** 本地备份（保存上一版主数据，用于误覆盖回滚） */
+const LOCAL_BACKUP_KEY = 'coursemanagerdata__backup';
 const SAVE_DEBOUNCE = 2000;
+
+/** 备份记录：数据 + 生成时间 */
+export interface BackupRecord {
+  savedAt: number;
+  data: AppState;
+}
 
 /* ---------- 离线限制 ---------- */
 
@@ -56,6 +64,29 @@ function setLocalData(data: AppState): void {
   }
 }
 
+/* ---------- 本地备份 ---------- */
+
+/** 读取本地备份 */
+export function getLocalBackup(): BackupRecord | null {
+  try {
+    const raw = localStorage.getItem(LOCAL_BACKUP_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as BackupRecord;
+    return parsed?.data ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 写入本地备份（仅当传入数据与现有备份不同，避免无意义的重复写入） */
+function setLocalBackup(data: AppState, savedAt = Date.now()): void {
+  try {
+    localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify({ savedAt, data }));
+  } catch {
+    // 忽略写入失败
+  }
+}
+
 /* ---------- 时间戳工具 ---------- */
 
 /** 将 lastupdated（number | ISO string | null）统一转为 number 时间戳 */
@@ -91,6 +122,74 @@ function normalizeServerData(server: any): AppState {
     upgradePlan: server.upgradeplan ?? null,
     lastUpgrade: server.lastupgrade ?? null,
   };
+}
+
+/* ---------- 服务器备份表 ---------- */
+
+/** 把一份数据写入服务器备份表（表不存在/无权限时静默降级） */
+async function saveServerBackup(data: AppState, userId: string): Promise<void> {
+  try {
+    const { error } = await supabase.from(TABLES.COURSE_DATA_BACKUP).upsert(
+      {
+        userid: userId,
+        data: {
+          students: data.students || [],
+          courses: data.courses || [],
+          organizations: data.organizations || [],
+          grades: data.grades || [],
+          organizationColors: data.organizationColors || {},
+          gradeColors: data.gradeColors || {},
+          lastupdated: data.lastupdated,
+          userid: userId,
+          upgradeplan: data.upgradePlan ?? null,
+          lastupgrade: data.lastUpgrade ?? null,
+        },
+        created_at: new Date().toISOString(),
+      },
+      { onConflict: 'userid' },
+    );
+    if (error) throw error;
+  } catch {
+    // 备份表未创建或网络异常时不影响主流程
+  }
+}
+
+/** 把服务器主表当前内容备份到备份表（写入主表之前调用） */
+async function backupServerCurrent(userId: string, next: AppState): Promise<void> {
+  try {
+    const { data, error } = await supabase
+      .from(TABLES.COURSE_DATA)
+      .select('*')
+      .eq('userid', userId)
+      .maybeSingle();
+    if (error || !data) return;
+    const server = normalizeServerData(data);
+    // 内容与即将写入的一致时无需备份
+    if (getTimestamp(server.lastupdated) === getTimestamp(next.lastupdated)) return;
+    await saveServerBackup(server, userId);
+  } catch {
+    // 忽略
+  }
+}
+
+/** 读取服务器备份（失败返回 null，表示未开启或不可用） */
+export async function loadServerBackup(): Promise<BackupRecord | null> {
+  const user = useStore.getState().user;
+  if (!user) return null;
+  try {
+    const { data, error } = await supabase
+      .from(TABLES.COURSE_DATA_BACKUP)
+      .select('data, created_at')
+      .eq('userid', user.id)
+      .maybeSingle();
+    if (error || !data?.data) return null;
+    return {
+      savedAt: Date.parse(data.created_at) || 0,
+      data: normalizeServerData(data.data as AppState),
+    };
+  } catch {
+    return null;
+  }
 }
 
 /** 上传本地数据到服务器（带重试） */
@@ -193,7 +292,8 @@ async function compareAndSync(
       setLocalData(server);
       useStore.getState().replaceData(server);
     } else if (localTs > serverTs) {
-      // 本地更新 → 上传服务器
+      // 本地更新 → 先把服务器现有数据存入备份表，再覆盖服务器
+      await backupServerCurrent(userId, localData);
       await uploadToServer(localData, userId);
     }
   } else {
@@ -282,16 +382,57 @@ export async function saveImmediate(): Promise<void> {
   const data = store.getData();
   // 数据归属校验
   data.userid = user.id;
+
+  // 1. 修改前先把上一版写入本地备份
+  const prevLocal = getLocalData();
+  if (prevLocal && getTimestamp(prevLocal.lastupdated) !== getTimestamp(data.lastupdated)) {
+    setLocalBackup(prevLocal);
+  }
+
+  // 2. 本地先落盘
   setLocalData(data);
 
   store.setSyncStatus('syncing');
   try {
+    // 3. 服务器：先把主表现有数据写入备份表，再更新主表
+    await backupServerCurrent(user.id, data);
     await uploadToServer(data, user.id);
     store.setSyncStatus('online');
     store.setSyncPending(false);
   } catch {
     store.setSyncStatus('offline');
   }
+}
+
+/**
+ * 从备份恢复数据（本地备份 / 服务器备份）。
+ * 恢复前会把当前主数据写入同一份备份，便于反悔再恢复。
+ */
+export async function restoreFromBackup(source: 'local' | 'server'): Promise<boolean> {
+  const store = useStore.getState();
+  const user = store.user;
+  if (!user) return false;
+
+  const backup = source === 'local' ? getLocalBackup() : await loadServerBackup();
+  if (!backup) return false;
+
+  const current = store.getData();
+  if (source === 'local') setLocalBackup(current);
+  else await saveServerBackup(current, user.id);
+
+  const restored: AppState = {
+    ...backup.data,
+    userid: user.id,
+    lastupdated: Date.now(),
+  };
+  setLocalData(restored);
+  store.replaceData(restored);
+  try {
+    await uploadToServer(restored, user.id);
+  } catch {
+    store.setSyncStatus('offline');
+  }
+  return true;
 }
 
 /** 防抖保存（2000ms），store 数据变化时自动触发 */

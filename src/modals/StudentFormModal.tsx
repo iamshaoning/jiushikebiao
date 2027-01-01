@@ -14,6 +14,7 @@ import { generateId, generateColor, setColorAssignment } from '@/lib/utils';
 import { recordAddStudents, recordUpdateStudent } from '@/lib/history';
 import { ensureOnline } from '@/lib/data';
 import { STUDENT_NOTE_MAX, sanitizeStudentNote } from '@/lib/student';
+import { UserRound } from 'lucide-react';
 
 interface StudentFormModalProps {
   open: boolean;
@@ -173,6 +174,7 @@ export default function StudentFormModal({
       open={open}
       onClose={onClose}
       title={isEdit ? '编辑学生' : '添加学生'}
+      icon={<UserRound className="w-4 h-4" />}
       width="max-w-lg"
       footer={
         <>

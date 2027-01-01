@@ -94,7 +94,7 @@ function markText(el: HTMLElement): void {
   if (backgroundLuminance(el) < 0.4) el.classList.add(DARK_CLASS);
 }
 
-/** 仅图标控件（快照/历史/公告/头像等）：无文本但承载图形，用占位块替代 */
+/** 仅图标控件（备份/历史/公告/头像等）：无文本但承载图形，用占位块替代 */
 function markIconControl(el: HTMLElement): void {
   if (el.innerText.trim()) return;
   if (el.children.length === 0) return;

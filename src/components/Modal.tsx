@@ -7,6 +7,8 @@ import { pushModal, popModal, isTopModal } from '@/lib/modalStack';
 interface ModalProps {
   open: boolean;
   title?: ReactNode;
+  /** 标题左侧图标，统一渲染为浅绿圆角方块，保证各弹窗头部风格一致 */
+  icon?: ReactNode;
   children: ReactNode;
   onClose: () => void;
   footer?: ReactNode;
@@ -30,6 +32,7 @@ const FOCUSABLE_SELECTOR =
 export default function Modal({
   open,
   title,
+  icon,
   children,
   onClose,
   footer,
@@ -168,9 +171,17 @@ export default function Modal({
         style={{ transitionTimingFunction: 'var(--ease-emphasized)' }}
       >
         {!hideHeader && (
-          <div className="flex items-center justify-between px-5 py-4 border-b border-ink-100 shrink-0">
-            <h2 id={titleId} className="font-display text-lg font-bold text-ink-700">
-              {title}
+          <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-ink-100 shrink-0">
+            <h2
+              id={titleId}
+              className="font-display text-lg font-bold text-ink-700 flex items-center gap-2 min-w-0"
+            >
+              {icon && (
+                <span className="w-7 h-7 rounded-lg bg-ink-50 flex items-center justify-center shrink-0 text-ink">
+                  {icon}
+                </span>
+              )}
+              <span className="truncate">{title}</span>
             </h2>
             <button
               onClick={onClose}

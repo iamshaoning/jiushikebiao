@@ -134,16 +134,18 @@ export default function PieChart({
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
           {segments.map((seg, i) => {
             const isHover = activeIdx === i;
-            const scale = isHover ? 1.06 : 1;
-            const r = rOuter * scale;
-            const path = describeDonutArc(cx, cy, r, rInner, seg.startAngle, seg.endAngle);
+            const path = describeDonutArc(cx, cy, rOuter, rInner, seg.startAngle, seg.endAngle);
             return (
               <path
                 key={i}
                 d={path}
                 fill={seg.color}
                 style={{
-                  transition: 'opacity 0.15s ease',
+                  // 用 CSS transform 放大，避免重算路径导致重绘抖动
+                  transformBox: 'fill-box',
+                  transformOrigin: 'center',
+                  transform: isHover ? 'scale(1.06)' : 'scale(1)',
+                  transition: 'transform 0.15s ease, opacity 0.15s ease',
                   opacity: activeIdx === null || isHover ? 1 : 0.5,
                   cursor: 'pointer',
                 }}
@@ -156,11 +158,13 @@ export default function PieChart({
           })}
         </svg>
         {centerValue && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-4">
+          <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-3">
             {centerLabel && (
-              <span className="text-xs text-gray-500 max-w-full truncate">{centerLabel}</span>
+              <span className="block w-full text-center truncate text-xs text-gray-500">
+                {centerLabel}
+              </span>
             )}
-            <span className="text-xl font-num font-bold text-gray-900 max-w-full truncate">
+            <span className="block w-full text-center truncate text-xl font-num font-bold text-gray-900">
               {centerValue}
             </span>
           </div>

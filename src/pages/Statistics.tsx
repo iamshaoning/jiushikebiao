@@ -117,10 +117,6 @@ export default function Statistics() {
     ...organizations.map((o) => ({ value: o, label: o })),
   ];
 
-  // 机构选择器固定宽度：等于「年份选择器 + 间距 + 月份选择器」的宽度，
-  // 使其在窄屏换行后右边缘与月份选择器右边缘对齐（38 + 96 + 6 + 80 - 38 = 182）
-  const ORG_SELECT_WIDTH = 182;
-
   // 月份切换
   const prevMonth = () => {
     if (month === 'all') {
@@ -263,14 +259,6 @@ export default function Statistics() {
       ),
     [groupRows],
   );
-
-  // 窄屏课型 Tab：当前 Tab 对应表为空而另一表有数据时自动显示另一表，避免空白
-  const effectiveLessonTab =
-    lessonTab === '一对一' && oneOnOneRows.length === 0 && groupRows.length > 0
-      ? '多人课'
-      : lessonTab === '多人课' && groupRows.length === 0 && oneOnOneRows.length > 0
-        ? '一对一'
-        : lessonTab;
 
   // 学生表：搜索过滤 + 排序（不改变统计口径）
   const displayedStudentStats = useMemo(() => {
@@ -449,73 +437,70 @@ export default function Statistics() {
     <div className="space-y-5">
       {/* 控制栏：标题 + 当前范围 + 筛选 */}
       <div className="card p-4 desktop:p-5">
-        <div className="flex flex-col desktop:flex-row desktop:items-center desktop:justify-between desktop:flex-wrap gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="font-display text-3xl font-bold text-ink-700">费用统计</h1>
-            <p className="text-sm text-gray-500 mt-1.5 flex items-center gap-1.5 flex-wrap">
-              <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-ink-50 text-ink text-xs font-medium">
-                {rangeLabel}
-              </span>
-              <span className="text-xs text-gray-400">·</span>
-              <span className="text-xs">{orgFilter || '全部机构'}</span>
-            </p>
+            <h1 className="font-display text-2xl desktop:text-3xl font-bold text-ink-700">费用统计</h1>
           </div>
 
-          {/* 筛选器：窄屏分两行（周期一行，机构+导出一行），桌面一行 */}
-          <div className="flex items-center gap-1.5 desktop:gap-3 flex-wrap desktop:flex-nowrap">
-            <button
-              onClick={prevMonth}
-              className="p-2 desktop:p-1.5 rounded-lg hover:bg-ink-50 shrink-0"
-              aria-label="上一周期"
-            >
-              <ChevronLeft className="w-4 h-4 text-gray-500" />
-            </button>
-            <CustomSelect
-              value={year}
-              options={yearOptions}
-              onChange={(v) => setYear(v as number)}
-              className="w-24 shrink-0"
-            />
-            <CustomSelect
-              value={month}
-              options={monthOptions}
-              onChange={(v) => setMonth(v as number | 'all')}
-              className="w-20 shrink-0"
-            />
-            <button
-              onClick={nextMonth}
-              className="p-2 desktop:p-1.5 rounded-lg hover:bg-ink-50 shrink-0"
-              aria-label="下一周期"
-            >
-              <ChevronRight className="w-4 h-4 text-gray-500" />
-            </button>
-            {/* 窄屏独占一行：左侧留出「上一周期」按钮的宽度与间距，使选择器左边缘与年份选择器对齐；桌面端由 contents 打回外层 */}
-            <div className="basis-full pl-[38px] pr-4 flex items-center gap-1.5 desktop:pl-0 desktop:pr-0 desktop:basis-auto desktop:contents">
-              <div className="shrink-0" style={{ width: ORG_SELECT_WIDTH }}>
+          {/* 筛选器：所有控件始终同一行并靠右 */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 self-end sm:self-auto">
+            <div className="contents">
+              <button
+                onClick={prevMonth}
+                className="hidden min-[430px]:inline-flex p-1.5 sm:p-2 desktop:p-1.5 rounded-lg hover:bg-ink-50 shrink-0"
+                aria-label="上一周期"
+              >
+                <ChevronLeft className="w-4 h-4 text-gray-500" />
+              </button>
+              <CustomSelect
+                value={year}
+                options={yearOptions}
+                onChange={(v) => setYear(v as number)}
+                className="w-[100px] sm:w-[100px] desktop:w-24 shrink-0"
+                triggerClassName="px-2 gap-[4px] text-[12px] sm:px-3 sm:gap-2 sm:text-sm"
+              />
+              <CustomSelect
+                value={month}
+                options={monthOptions}
+                onChange={(v) => setMonth(v as number | 'all')}
+                className="w-[64px] sm:w-[76px] desktop:w-20 shrink-0"
+                triggerClassName="px-2 gap-[4px] text-[12px] sm:px-3 sm:gap-2 sm:text-sm"
+              />
+              <button
+                onClick={nextMonth}
+                className="hidden min-[430px]:inline-flex p-1.5 sm:p-2 desktop:p-1.5 rounded-lg hover:bg-ink-50 shrink-0"
+                aria-label="下一周期"
+              >
+                <ChevronRight className="w-4 h-4 text-gray-500" />
+              </button>
+            </div>
+            <div className="contents">
+              <div className="shrink-0 w-[96px] sm:w-32 desktop:w-[182px]">
                 <CustomSelect
                   value={orgFilter}
                   options={orgOptions}
                   onChange={(v) => setOrgFilter(v as string)}
                   className="w-full"
+                  triggerClassName="px-2 gap-[4px] text-[12px] sm:px-3 sm:gap-2 sm:text-sm"
                 />
               </div>
               <button
                 onClick={handleExport}
-                className="btn-primary shrink-0 px-4"
+                className="btn-primary shrink-0 p-2.5"
+                title="导出统计"
                 aria-label="导出统计"
               >
                 <Download className="w-4 h-4" />
-                导出
               </button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* 概览层：4 张 KPI 卡（含课型结构）
-          注意：自定义 desktop 断点在构建 CSS 中排在 sm 之前，同属性会被 sm 覆盖，故此处用 lg 分 4 列 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="stat-card p-5 flex flex-col">
+      {/* 概览层：3 张 KPI 卡（课型结构已移入课型维度卡片）
+          注意：自定义 desktop 断点在构建 CSS 中排在 sm 之前，同属性会被 sm 覆盖，故此处用 lg 分列 */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="stat-card p-6 flex flex-col">
           <div className="flex items-start justify-between">
             <div>
               <div className="text-sm font-medium mb-1 text-gray-500">总课时费</div>
@@ -532,14 +517,14 @@ export default function Statistics() {
           </div>
         </div>
 
-        <div className="stat-card p-5 flex flex-col">
+        <div className="stat-card p-6 flex flex-col">
           <div className="flex items-start justify-between">
             <div>
               <div className="text-sm font-medium mb-1 text-gray-500">总课节数</div>
-              <p className="text-3xl font-bold font-num text-ink-700">{stats.totalCourses}</p>
+              <p className="text-3xl font-bold font-num text-blue-600">{stats.totalCourses}</p>
             </div>
-            <div className="p-2 rounded-lg bg-ink-50">
-              <CalendarCheck className="w-5 h-5 text-ink" />
+            <div className="p-2 rounded-lg bg-blue-50">
+              <CalendarCheck className="w-5 h-5 text-blue-600" />
             </div>
           </div>
           <div className="mt-auto pt-3 border-t border-ink-100 text-xs text-gray-500">
@@ -549,7 +534,7 @@ export default function Statistics() {
           </div>
         </div>
 
-        <div className="stat-card p-5 flex flex-col">
+        <div className="stat-card p-6 flex flex-col">
           <div className="flex items-start justify-between">
             <div>
               <div className="text-sm font-medium mb-1 text-gray-500">学生人数</div>
@@ -563,57 +548,6 @@ export default function Statistics() {
           </div>
           <div className="mt-auto pt-3 border-t border-ink-100 text-xs text-gray-500">
             人均费用 <span className="font-num text-gray-700">{formatFee(avgFeePerStudent)}</span>
-          </div>
-        </div>
-
-        <div className="stat-card p-5 flex flex-col">
-          <div className="flex items-start justify-between">
-            <div>
-              <div className="text-sm font-medium mb-1 text-gray-500">课型结构</div>
-              <p className="text-3xl font-bold font-num text-ink-700">
-                {oneOnOnePct.toFixed(0)}%
-              </p>
-            </div>
-            <div className="p-2 rounded-lg bg-ink-50">
-              <Layers className="w-5 h-5 text-ink" />
-            </div>
-          </div>
-          <div className="mt-auto pt-3 border-t border-ink-100">
-            <div className="flex h-2 rounded-full overflow-hidden bg-ink-50">
-              <div
-                style={{
-                  width: `${oneOnOnePct}%`,
-                  backgroundColor: 'var(--color-primary)',
-                }}
-              />
-              <div style={{ width: `${groupPct}%`, backgroundColor: GROUP_LESSON_COLOR }} />
-            </div>
-            <div className="mt-2.5 space-y-1 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-gray-600">
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: 'var(--color-primary)' }}
-                  />
-                  一对一
-                </span>
-                <span className="font-num text-gray-700">
-                  {formatFee(oneOnOneFee)} · {oneOnOnePct.toFixed(0)}%
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-gray-600">
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: GROUP_LESSON_COLOR }}
-                  />
-                  多人课
-                </span>
-                <span className="font-num text-gray-700">
-                  {formatFee(groupFee)} · {groupPct.toFixed(0)}%
-                </span>
-              </div>
-            </div>
           </div>
         </div>
       </div>
@@ -644,7 +578,6 @@ export default function Statistics() {
                 </span>
                 <h2 className="font-display text-lg font-bold text-ink-700">机构维度</h2>
               </div>
-              <span className="text-xs text-gray-500">共 {stats.orgStats.length} 家机构</span>
             </div>
 
             <div className="grid grid-cols-1 desktop:grid-cols-[260px_minmax(0,1fr)] gap-6 items-stretch">
@@ -704,7 +637,7 @@ export default function Statistics() {
                               onMouseLeave={() => setHoverOrg(null)}
                               className={`transition-[opacity,background-color] duration-200 ${
                                 isActive
-                                  ? 'bg-ink-50/45 [&>td]:border-t [&>td]:border-ink-100'
+                                  ? 'bg-ink-50/45 [&>td]:shadow-[inset_0_1px_0_var(--color-ink-100)]'
                                   : isDimmed
                                     ? 'opacity-40'
                                     : ''
@@ -771,79 +704,68 @@ export default function Statistics() {
 
           {/* 课型维度：一对一 / 多人课并排（窄屏 Tab 切换） */}
           <div className="card p-5">
-            <div className="flex items-center justify-between flex-wrap gap-2 mb-4">
+            <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
               <div className="flex items-center gap-2">
                 <span className="w-8 h-8 rounded-lg bg-ink-50 flex items-center justify-center shrink-0">
                   <Layers className="w-4 h-4 text-ink" />
                 </span>
                 <h2 className="font-display text-lg font-bold text-ink-700">课型维度</h2>
               </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
-                  style={{
-                    backgroundColor: 'color-mix(in srgb, var(--color-primary) 10%, transparent)',
-                    color: 'var(--color-primary)',
-                  }}
-                >
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: 'var(--color-primary)' }}
-                  />
-                  一对一 {oneOnOneStat?.courseCount ?? 0} 节 · {formatFee(oneOnOneFee)}
-                </span>
-                <span
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
-                  style={{
-                    backgroundColor: `color-mix(in srgb, ${GROUP_LESSON_COLOR} 12%, transparent)`,
-                    color: GROUP_LESSON_COLOR,
-                  }}
-                >
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: GROUP_LESSON_COLOR }}
-                  />
-                  多人课 {groupStat?.courseCount ?? 0} 节 · {formatFee(groupFee)}
-                </span>
-              </div>
             </div>
 
-            {/* 窄屏课型切换（桌面端两表并排，此条隐藏） */}
+            {/* 窄屏课型切换（桌面端两表并排，此条隐藏）；无数据也可切换，切过去显示空状态 */}
             <div className="desktop:hidden flex rounded-lg bg-ink-50 p-1 mb-4 gap-1">
               <button
                 type="button"
                 onClick={() => setLessonTab('一对一')}
-                className={`flex-1 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-                  effectiveLessonTab === '一对一'
+                aria-pressed={lessonTab === '一对一'}
+                className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                  lessonTab === '一对一'
                     ? 'bg-white text-ink shadow-soft'
                     : 'text-gray-500'
                 }`}
               >
                 一对一
+                <span
+                  className={`inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full text-[11px] font-num ${
+                    lessonTab === '一对一' ? 'bg-ink-50 text-ink' : 'bg-white/70 text-gray-400'
+                  } ${(oneOnOneStat?.courseCount ?? 0) === 0 ? 'opacity-60' : ''}`}
+                >
+                  {oneOnOneStat?.courseCount ?? 0}
+                </span>
               </button>
               <button
                 type="button"
                 onClick={() => setLessonTab('多人课')}
-                className={`flex-1 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-                  effectiveLessonTab === '多人课'
+                aria-pressed={lessonTab === '多人课'}
+                className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                  lessonTab === '多人课'
                     ? 'bg-white text-ink shadow-soft'
                     : 'text-gray-500'
                 }`}
               >
                 多人课
+                <span
+                  className={`inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full text-[11px] font-num ${
+                    lessonTab === '多人课' ? 'bg-ink-50 text-ink' : 'bg-white/70 text-gray-400'
+                  } ${(groupStat?.courseCount ?? 0) === 0 ? 'opacity-60' : ''}`}
+                >
+                  {groupStat?.courseCount ?? 0}
+                </span>
               </button>
             </div>
 
             <div className="grid grid-cols-1 desktop:grid-cols-2 gap-5 desktop:gap-6">
               {/* 一对一分布数据 */}
               <div
-                className={`${
-                  effectiveLessonTab === '一对一' ? 'block' : 'hidden'
-                } desktop:block min-w-0`}
+                className={`${lessonTab === '一对一' ? 'block' : 'hidden'} desktop:block min-w-0`}
               >
                 <h3 className="text-sm font-medium text-gray-600 mb-3">一对一</h3>
                 {oneOnOneRows.length === 0 ? (
-                  <div className="text-center py-8 text-sm text-gray-500">暂无数据</div>
+                  <div className="flex flex-col items-center justify-center py-10 text-center rounded-lg border border-dashed border-ink-100">
+                    <Layers className="w-6 h-6 text-ink-300 mb-2" />
+                    <p className="text-sm text-gray-500">该周期暂无一对一课程</p>
+                  </div>
                 ) : (
                   <div className="rounded-lg overflow-hidden border border-ink-100">
                     <div className="overflow-x-auto">
@@ -914,13 +836,14 @@ export default function Statistics() {
 
               {/* 多人课分布数据 */}
               <div
-                className={`${
-                  effectiveLessonTab === '多人课' ? 'block' : 'hidden'
-                } desktop:block min-w-0`}
+                className={`${lessonTab === '多人课' ? 'block' : 'hidden'} desktop:block min-w-0`}
               >
                 <h3 className="text-sm font-medium text-gray-600 mb-3">多人课</h3>
                 {groupRows.length === 0 ? (
-                  <div className="text-center py-8 text-sm text-gray-500">暂无数据</div>
+                  <div className="flex flex-col items-center justify-center py-10 text-center rounded-lg border border-dashed border-ink-100">
+                    <Layers className="w-6 h-6 text-ink-300 mb-2" />
+                    <p className="text-sm text-gray-500">该周期暂无多人课</p>
+                  </div>
                 ) : (
                   <div className="rounded-lg overflow-hidden border border-ink-100">
                     <div className="overflow-x-auto">
@@ -990,6 +913,49 @@ export default function Statistics() {
                 )}
               </div>
             </div>
+
+            {/* 课型结构占比（原概览层「课型结构」卡片，移入课型表格下方） */}
+            <div className="mt-4 pt-4 border-t border-ink-100">
+              <div className="flex h-3 rounded-full overflow-hidden bg-ink-50">
+                <div
+                  className="transition-[width] duration-300"
+                  style={{ width: `${oneOnOnePct}%`, backgroundColor: 'var(--color-primary)' }}
+                />
+                <div
+                  className="transition-[width] duration-300"
+                  style={{ width: `${groupPct}%`, backgroundColor: GROUP_LESSON_COLOR }}
+                />
+              </div>
+              <div className="mt-2.5 flex items-center justify-center gap-1.5 flex-wrap">
+                <span
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
+                  style={{
+                    backgroundColor: 'color-mix(in srgb, var(--color-primary) 10%, transparent)',
+                    color: 'var(--color-primary)',
+                  }}
+                >
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: 'var(--color-primary)' }}
+                  />
+                  一对一 {oneOnOnePct.toFixed(0)}%
+                </span>
+                <span className="text-xs text-gray-400">:</span>
+                <span
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
+                  style={{
+                    backgroundColor: `color-mix(in srgb, ${GROUP_LESSON_COLOR} 12%, transparent)`,
+                    color: GROUP_LESSON_COLOR,
+                  }}
+                >
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: GROUP_LESSON_COLOR }}
+                  />
+                  多人课 {groupPct.toFixed(0)}%
+                </span>
+              </div>
+            </div>
           </div>
 
           {/* 学生维度：搜索 + 表头排序 */}
@@ -1023,7 +989,6 @@ export default function Statistics() {
                     </button>
                   )}
                 </div>
-                <span className="text-xs text-gray-500">共 {displayedStudentStats.length} 人</span>
               </div>
             </div>
 
@@ -1119,14 +1084,8 @@ export default function Statistics() {
       <Modal
         open={!!detailFilter}
         onClose={() => setDetailFilter(null)}
-        title={
-          <span className="flex items-center gap-2 min-w-0">
-            <span className="w-7 h-7 rounded-lg bg-ink-50 flex items-center justify-center shrink-0">
-              <List className="w-4 h-4 text-ink" />
-            </span>
-            <span className="truncate">{detailTitle}</span>
-          </span>
-        }
+        title={detailTitle}
+        icon={<List className="w-4 h-4" />}
         width="max-w-lg"
       >
         {detailCourses.length === 0 ? (

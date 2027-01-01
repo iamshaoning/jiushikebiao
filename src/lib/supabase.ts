@@ -16,6 +16,7 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
 // 表名常量
 export const TABLES = {
   COURSE_DATA: 'coursemanagerdata',
+  COURSE_DATA_BACKUP: 'coursemanagerdata_backup',
   PROFILES: 'profiles',
   ANNOUNCEMENTS: 'announcements',
 } as const;

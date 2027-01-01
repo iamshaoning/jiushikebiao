@@ -9,7 +9,7 @@ import {
   Users,
   BarChart3,
   LogOut,
-  Camera,
+  DatabaseBackup,
   History as HistoryIcon,
   Bell,
 } from 'lucide-react';
@@ -105,14 +105,14 @@ export default function Layout() {
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, [checkUpgradeDue]);
 
-  // 自动快照定时器（15分钟）
+  // 自动备份定时器（15分钟）
   useEffect(() => {
     if (!user) return;
     const stop = startAutoSnapshotTimer();
     return stop;
   }, [user]);
 
-  // 同步 store user（快照等功能依赖 store.user.id）+ 加载 profile 昵称
+  // 同步 store user（备份等功能依赖 store.user.id）+ 加载 profile 昵称
   useEffect(() => {
     if (!user) return;
     useStore.getState().setSessionUser(user);
@@ -264,20 +264,20 @@ export default function Layout() {
             })}
           </nav>
 
-          {/* 底部功能区：同步状态 + 快照/历史/公告 + 用户信息 + 退出 */}
+          {/* 底部功能区：同步状态 + 备份/历史/公告 + 用户信息 + 退出 */}
           <div className="px-5 py-4 border-t border-ink-600/40 space-y-3">
             {/* 同步状态 */}
             <SyncStatus />
 
-            {/* 快照 / 历史 / 公告 入口 */}
+            {/* 备份 / 历史 / 公告 入口 */}
             <div className="flex items-center gap-3 text-xs text-ink-100/60">
               <button
                 onClick={() => setActiveModal('snapshot')}
                 className="flex items-center gap-1 hover:text-amber-200 transition-colors"
-                title="快照管理"
+                title="备份管理"
               >
-                <Camera className="w-3.5 h-3.5" />
-                快照
+                <DatabaseBackup className="w-3.5 h-3.5" />
+                备份
               </button>
               <button
                 onClick={() => setActiveModal('history')}
@@ -350,7 +350,7 @@ export default function Layout() {
             </div>
             <span className="text-base font-bold text-white whitespace-nowrap">玖拾课表</span>
           </div>
-          {/* 右侧操作：同步+快照+历史+公告+头像+退出，shrink-0 防换行，淡入淡出 */}
+          {/* 右侧操作：同步+备份+历史+公告+头像+退出，shrink-0 防换行，淡入淡出 */}
           <div className={`flex items-center gap-2 shrink-0 ${asideContentClass}`}>
             <button
               onClick={handleSyncCheck}
@@ -360,8 +360,8 @@ export default function Layout() {
             >
               <span className="sync-dot" />
             </button>
-            <button onClick={() => setActiveModal('snapshot')} aria-label="快照" title="快照管理" className="p-0.5 tap-target">
-              <Camera className="w-5 h-5 text-ink-100/70" />
+            <button onClick={() => setActiveModal('snapshot')} aria-label="备份" title="备份管理" className="p-0.5 tap-target">
+              <DatabaseBackup className="w-5 h-5 text-ink-100/70" />
             </button>
             <button onClick={() => setActiveModal('history')} aria-label="历史" title="操作历史" className="p-0.5 tap-target">
               <HistoryIcon className="w-5 h-5 text-ink-100/70" />

@@ -122,10 +122,10 @@ export type HistoryType =
   | 'upgrade'
   | 'upgrade-plan';
 
-/** 快照类型 */
+/** 备份类型 */
 export type SnapshotType = 'auto' | 'manual';
 
-/** 快照 */
+/** 备份记录 */
 export interface Snapshot {
   id: string;
   type: SnapshotType;

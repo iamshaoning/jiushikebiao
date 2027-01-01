@@ -18,7 +18,7 @@ import {
 } from '@/lib/profile';
 import { updateLocalDisplayName } from '@/lib/auth';
 import { ensureOnline } from '@/lib/data';
-import { Camera, Loader2, Check } from 'lucide-react';
+import { Camera, Loader2, Check, UserRound } from 'lucide-react';
 
 interface ProfileModalProps {
   open: boolean;
@@ -109,7 +109,13 @@ export default function ProfileModal({ open, onClose }: ProfileModalProps) {
   );
 
   return (
-    <Modal open={open} onClose={onClose} title="个人资料" footer={footer}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="个人资料"
+      icon={<UserRound className="w-4 h-4" />}
+      footer={footer}
+    >
       {loading ? (
         <div className="flex items-center justify-center py-10 text-gray-500">
           <Loader2 className="w-5 h-5 animate-spin mr-2" />

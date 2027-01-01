@@ -734,50 +734,57 @@ export default function Calendar() {
 
   return (
     <div className="space-y-4 select-none">
-      {/* 页面标题 */}
-      <div>
-        <h1 className="font-display text-3xl font-bold text-ink-700">日历排课</h1>
-        <p className="text-sm text-gray-500 mt-1">
-          本月已有 {monthCourseCount} 节课，{monthCourseCount >= 30 ? '注意休息哦~' : '保持开心哦~'}
-        </p>
-      </div>
+      {/* 控制栏：标题 + 当前月份 + 月份切换（与费用统计页保持一致的控制栏结构） */}
+      <div className="card p-4 desktop:p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+          <div className="min-w-0">
+            <h1 className="font-display text-2xl desktop:text-3xl font-bold text-ink-700 flex items-center gap-2.5 flex-wrap">
+              日历排课
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-ink-50 text-ink text-sm font-medium font-num">
+                {monthCourseCount} 节课
+              </span>
+            </h1>
+          </div>
 
-      {/* 月份导航 */}
-      <div className="flex items-center gap-1.5 desktop:gap-3 flex-nowrap">
-        <button
-          onClick={prevMonth}
-          className="p-2 desktop:p-1.5 rounded-lg hover:bg-ink-50 shrink-0 tap-target"
-          aria-label="上个月"
-        >
-          <ChevronLeft className="w-4 h-4 text-gray-500" />
-        </button>
-        <CustomSelect
-          value={currentYear}
-          options={yearOptions}
-          onChange={(v) => setCurrentMonth(v as number, currentMonth)}
-          className="w-24 shrink-0"
-        />
-        <CustomSelect
-          value={currentMonth}
-          options={monthOptions}
-          onChange={(v) => setCurrentMonth(currentYear, v as number)}
-          className="w-20 shrink-0"
-        />
-        <button
-          onClick={nextMonth}
-          className="p-2 desktop:p-1.5 rounded-lg hover:bg-ink-50 shrink-0 tap-target"
-          aria-label="下个月"
-        >
-          <ChevronRight className="w-4 h-4 text-gray-500" />
-        </button>
-        {/* 隐私模式：圆角矩形墨绿色按钮（图标区分状态），自动靠右；移动端隐藏 */}
-        <button
-          onClick={togglePrivacy}
-          className="hidden desktop:flex items-center justify-center px-2.5 py-1.5 rounded-lg bg-ink-700 text-white transition-opacity shrink-0 ml-auto"
-          title={privacyMode ? '隐私模式已开启' : '点击开启隐私模式'}
-        >
-          {privacyMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-        </button>
+          {/* 月份导航：换行时整组靠右，隐私按钮紧随月份选择器 */}
+          <div className="flex items-center gap-1.5 desktop:gap-3 flex-nowrap shrink-0 justify-end">
+            <button
+              onClick={prevMonth}
+              className="p-2 desktop:p-1.5 rounded-lg hover:bg-ink-50 shrink-0 tap-target"
+              aria-label="上个月"
+            >
+              <ChevronLeft className="w-4 h-4 text-gray-500" />
+            </button>
+            <CustomSelect
+              value={currentYear}
+              options={yearOptions}
+              onChange={(v) => setCurrentMonth(v as number, currentMonth)}
+              className="w-24 shrink-0"
+            />
+            <CustomSelect
+              value={currentMonth}
+              options={monthOptions}
+              onChange={(v) => setCurrentMonth(currentYear, v as number)}
+              className="w-20 shrink-0"
+            />
+            <button
+              onClick={nextMonth}
+              className="p-2 desktop:p-1.5 rounded-lg hover:bg-ink-50 shrink-0 tap-target"
+              aria-label="下个月"
+            >
+              <ChevronRight className="w-4 h-4 text-gray-500" />
+            </button>
+            {/* 隐私模式：圆角矩形墨绿色图标按钮（图标区分状态），自动靠右；窄屏也保留以节省去第二行 */}
+            <button
+              onClick={togglePrivacy}
+              className="inline-flex items-center justify-center p-2.5 desktop:px-2.5 desktop:py-1.5 rounded-lg bg-ink-700 text-white transition-opacity shrink-0"
+              title={privacyMode ? '隐私模式已开启' : '点击开启隐私模式'}
+              aria-label={privacyMode ? '隐私模式已开启' : '开启隐私模式'}
+            >
+              {privacyMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* 移动端：自适应多格布局（空日期格自动变矮，每行按可用宽度排列多个格子） */}
@@ -1016,7 +1023,7 @@ export default function Calendar() {
                     return (
                       <div
                         key={course.id}
-                        className={`course-tag-item rounded text-xs relative z-10 cursor-pointer transition-[box-shadow,transform,border-color] ${
+                        className={`course-tag-item rounded text-xs leading-4 relative z-10 cursor-pointer transition-[box-shadow,transform,border-color] ${
                           isSelectedCourse ? 'is-selected' : ''
                         }`}
                         style={{
@@ -1054,7 +1061,7 @@ export default function Calendar() {
                           </Marquee>
                           {/* 时间 + 费用 */}
                           <div className="flex items-center justify-between">
-                            <span className="text-[10px] text-gray-500 flex items-center gap-0.5">
+                            <span className="text-[10px] leading-4 text-gray-500 flex items-center gap-0.5">
                               {course.startTime}-{calculateEndTimeFromDuration(course.startTime, course.duration)}
                             </span>
                             {feeHtml && (

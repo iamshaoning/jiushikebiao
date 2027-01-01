@@ -6,6 +6,7 @@
  */
 import Modal from '@/components/Modal';
 import { COLOR_PALETTE, isLightColor } from '@/lib/utils';
+import { Palette } from 'lucide-react';
 
 interface ColorPickerModalProps {
   open: boolean;
@@ -25,14 +26,15 @@ export default function ColorPickerModal({
   title = '选择颜色',
 }: ColorPickerModalProps) {
   return (
-    <Modal open={open} onClose={onClose} title={title} nested width="max-w-sm" hideHeader>
-      {/* 标题区 */}
-      <div className="mb-4">
-        <h3 className="text-lg font-semibold text-ink-700 flex items-center gap-1.5">
-          {title}
-        </h3>
-        <p className="text-sm text-gray-500">选择一个颜色</p>
-      </div>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={title}
+      icon={<Palette className="w-4 h-4" />}
+      nested
+      width="max-w-sm"
+    >
+      <p className="text-sm text-gray-500 mb-4">选择一个颜色</p>
 
       {/* 调色板网格 */}
       <div className="grid grid-cols-4 gap-2 mb-6">

@@ -26,6 +26,7 @@ import { findConflictingCourses } from '@/lib/conflict';
 import { calculateEndTimeFromDuration, generateColor, generateId } from '@/lib/utils';
 import { recordAddCourse, recordBatchAddCourses, recordUpdateCourse } from '@/lib/history';
 import { ensureOnline } from '@/lib/data';
+import { CalendarPlus } from 'lucide-react';
 
 interface CourseFormModalProps {
   open: boolean;
@@ -374,6 +375,7 @@ export default function CourseFormModal({
       open={open}
       onClose={onClose}
       title={isFrozenEdit ? '冻结课程（纠错）' : isEdit ? '编辑课程' : isBatchAdd ? `批量添加课程（${batchDates.length}天）` : '添加课程'}
+      icon={<CalendarPlus className="w-4 h-4" />}
       width="max-w-lg"
       footer={
         <>
@@ -408,7 +410,7 @@ export default function CourseFormModal({
         {/* 课型 */}
         <div>
           <label className="block text-xs text-gray-500 mb-1.5">课型</label>
-          <div className="grid grid-cols-2 gap-2 p-1 bg-[var(--bg-content)] rounded-lg border border-ink-200">
+          <div className="flex gap-1 p-1 rounded-lg bg-ink-50">
             {(['一对一', '多人课'] as LessonType[]).map((lt) => (
               <button
                 key={lt}
@@ -417,10 +419,10 @@ export default function CourseFormModal({
                   setLessonType(lt);
                   setSelectedStudentIds([]);
                 }}
-                className={`py-2 rounded-md text-sm font-medium transition-colors ${
+                className={`flex-1 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
                   lessonType === lt
-                    ? 'bg-ink-200 text-ink-700 font-medium shadow-sm'
-                    : 'text-gray-500 hover:text-ink-700 hover:bg-ink-50'
+                    ? 'bg-white text-ink shadow-soft'
+                    : 'text-gray-500'
                 }`}
               >
                 {lt}

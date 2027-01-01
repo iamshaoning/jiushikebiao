@@ -746,87 +746,115 @@ export default function Students() {
     );
   };
 
+  // 按钮内的数量圆形徽标（浅绿底 + 墨绿数字，与课型统计的计数徽标同款）
+  const countBadgeCls =
+    'inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-ink-50 text-ink text-[11px] font-num leading-none';
+
   // 数据未加载完成且本地为空时先显示加载态，避免闪一下「暂无学生」
   if (!dataLoaded && students.length === 0) return <PageLoading label="正在加载学生数据…" />;
 
   return (
     <div className="space-y-4 select-none">
-      {/* 顶部工具栏：移动端纵向（标题独占一行），桌面端横向 */}
-      <div className="flex flex-col gap-3 desktop:flex-row desktop:items-end desktop:justify-between">
-        <div>
-          <h1 className="font-display text-3xl font-bold text-ink-700">
-            学生管理
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            共 {students.length} 名学生 · {organizations.length} 个机构 · {grades.length} 个年级
-          </p>
-        </div>
-        {/* 移动端按钮组（桌面端隐藏，桌面端按钮移至搜索框同行） */}
-        <div className="flex items-center gap-2 shrink-0 desktop:hidden">
-          <button
-            onClick={() => setMgmtModal({ open: true, type: 'organization' })}
-            className="btn-secondary py-2.5 desktop:py-2"
-          >
-            <School className="w-4 h-4" />
-            <span className="hidden desktop:inline">机构管理</span>
-            <span className="desktop:hidden">机构</span>
-          </button>
-          <button
-            onClick={() => setMgmtModal({ open: true, type: 'grade' })}
-            className="btn-secondary py-2.5 desktop:py-2"
-          >
-            <GraduationCap className="w-4 h-4" />
-            <span className="hidden desktop:inline">年级管理</span>
-            <span className="desktop:hidden">年级</span>
-          </button>
-          <button onClick={handleOpenUpgrade} className="btn-secondary py-2.5 desktop:py-2">
-            <Rocket className="w-4 h-4" />
-            <span className="hidden desktop:inline">年级升级</span>
-            <span className="desktop:hidden">升级</span>
-          </button>
-          <button onClick={() => setFormModal({ open: true, editStudent: null })} className="btn-primary py-2.5 desktop:py-2">
-            <Plus className="w-4 h-4" />
-            <span className="hidden desktop:inline">添加学生</span>
-            <span className="desktop:hidden">新增</span>
-          </button>
-        </div>
-      </div>
+      {/* 控制栏：桌面端标题与搜索/操作同一行，窄屏纵向排列（与费用统计、日历排课一致） */}
+      <div className="card p-4 desktop:p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+          <div className="min-w-0 desktop:shrink-0">
+            <h1 className="font-display text-2xl desktop:text-3xl font-bold text-ink-700 flex items-center gap-2.5 flex-wrap">
+              学生管理
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-ink-50 text-ink text-sm font-medium font-num">
+                {students.length} 名学生
+              </span>
+            </h1>
+          </div>
 
-      {/* 搜索 + 桌面端操作按钮同行 */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-          <input
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            className="input-field pl-9"
-            placeholder="搜索学生姓名或机构"
-          />
-        </div>
-        {/* 桌面端按钮组（移动端隐藏，靠右） */}
-        <div className="hidden desktop:flex items-center gap-2 shrink-0 ml-auto">
-          <button
-            onClick={() => setMgmtModal({ open: true, type: 'organization' })}
-            className="btn-secondary"
-          >
-            <School className="w-4 h-4" />
-            机构管理
-          </button>
-          <button
-            onClick={() => setMgmtModal({ open: true, type: 'grade' })}
-            className="btn-secondary"
-          >
-            <GraduationCap className="w-4 h-4" />
-            年级管理
-          </button>
-          <button onClick={handleOpenUpgrade} className="btn-secondary">
-            <Rocket className="w-4 h-4" />
-            年级升级
-          </button>
-          <button onClick={() => setFormModal({ open: true, editStudent: null })} className="btn-primary">
-            <Plus className="w-4 h-4" />
-            添加学生
-          </button>
+          <div className="flex items-center flex-1 min-w-0 justify-end gap-2">
+            {/* 搜索：与按钮组始终同一行，按可用宽度弹性收缩 */}
+            <div className="relative flex-1 min-w-[88px] max-w-[240px]">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <input
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                className="input-field pl-9"
+                placeholder="搜索学生姓名或机构"
+              />
+            </div>
+
+            {/* 窄屏按钮组（桌面端隐藏）；只保留图标，与搜索框同一行 */}
+            <div className="flex items-center gap-1.5 desktop:hidden shrink-0">
+              <button
+                onClick={() => setMgmtModal({ open: true, type: 'organization' })}
+                className="btn-secondary px-2.5 py-2.5 gap-1.5"
+                title="机构管理"
+                aria-label="机构管理"
+              >
+                <School className="w-4 h-4 shrink-0" />
+                <span className={countBadgeCls}>{organizations.length}</span>
+              </button>
+              <button
+                onClick={() => setMgmtModal({ open: true, type: 'grade' })}
+                className="btn-secondary px-2.5 py-2.5 gap-1.5"
+                title="年级管理"
+                aria-label="年级管理"
+              >
+                <GraduationCap className="w-4 h-4 shrink-0" />
+                <span className={countBadgeCls}>{grades.length}</span>
+              </button>
+              <button
+                onClick={handleOpenUpgrade}
+                className="inline-flex items-center justify-center px-2.5 py-2.5 rounded-lg bg-ink-700 text-white transition-opacity"
+                title="年级升级"
+                aria-label="年级升级"
+              >
+                <Rocket className="w-4 h-4 shrink-0" />
+              </button>
+              <button
+                onClick={() => setFormModal({ open: true, editStudent: null })}
+                className="btn-primary px-2.5 py-2.5"
+                title="新增学生"
+                aria-label="新增学生"
+              >
+                <Plus className="w-4 h-4 shrink-0" />
+              </button>
+            </div>
+
+            {/* 桌面端按钮组（移动端隐藏，随搜索一同靠右） */}
+            <div className="hidden desktop:flex items-center gap-2 shrink-0">
+              <button
+                onClick={() => setMgmtModal({ open: true, type: 'organization' })}
+                className="btn-secondary px-3"
+                title="机构管理"
+              >
+                <School className="w-4 h-4" />
+                机构
+                <span className={countBadgeCls}>{organizations.length}</span>
+              </button>
+              <button
+                onClick={() => setMgmtModal({ open: true, type: 'grade' })}
+                className="btn-secondary px-3"
+                title="年级管理"
+              >
+                <GraduationCap className="w-4 h-4" />
+                年级
+                <span className={countBadgeCls}>{grades.length}</span>
+              </button>
+              <button
+                onClick={handleOpenUpgrade}
+                className="inline-flex items-center justify-center p-2 rounded-lg bg-ink-700 text-white transition-opacity"
+                title="年级升级"
+                aria-label="年级升级"
+              >
+                <Rocket className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => setFormModal({ open: true, editStudent: null })}
+                className="btn-primary px-3"
+                title="新增学生"
+              >
+                <Plus className="w-4 h-4" />
+                新增学生
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 

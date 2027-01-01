@@ -453,8 +453,8 @@ function renderDetail(record: HistoryRecord): ReactNode {
       const snapshotDate = record.meta?.snapshotDate as string;
       return (
         <div className="text-xs text-gray-500 space-y-0.5">
-          {snapshotType && <div><span className="text-gray-500">快照类型:</span> {snapshotType}</div>}
-          {snapshotDate && <div><span className="text-gray-500">快照时间:</span> {snapshotDate}</div>}
+          {snapshotType && <div><span className="text-gray-500">备份类型:</span> {snapshotType}</div>}
+          {snapshotDate && <div><span className="text-gray-500">备份时间:</span> {snapshotDate}</div>}
         </div>
       );
     }
@@ -577,7 +577,14 @@ export default function HistoryModal({ open, onClose }: HistoryModalProps) {
   );
 
   return (
-    <Modal open={open} onClose={onClose} title="操作历史" footer={footer} width="max-w-lg">
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="操作历史"
+      icon={<HistoryIcon className="w-4 h-4" />}
+      footer={footer}
+      width="max-w-lg"
+    >
       {records.length === 0 ? (
         <div className="text-center py-10 text-gray-500">
           <HistoryIcon className="w-10 h-10 mx-auto mb-2 opacity-50" />
