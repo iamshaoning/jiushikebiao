@@ -1,5 +1,5 @@
 /**
- * 锚定浮层的通用逻辑（DatePicker / CustomSelect / ComboBox 共用）
+ * 锚定浮层的通用逻辑（DatePicker / CustomSelect 共用）
  *
  * 统一处理三件事：
  * 1. 进出场动画：打开时先挂载再淡入，关闭时等淡出结束再卸载

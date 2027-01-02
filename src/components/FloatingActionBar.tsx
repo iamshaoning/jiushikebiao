@@ -115,7 +115,7 @@ export default function FloatingActionBar({
         {showAdd && (
           <button
             onClick={p.onAdd}
-            className="flex items-center gap-1 px-3.5 py-2.5 desktop:px-3 desktop:py-1.5 rounded-lg text-sm hover:bg-ink-600 hover:text-white transition-colors"
+            className="flex items-center gap-1 px-3.5 py-2.5 desktop:px-3 desktop:py-1.5 rounded-lg text-sm hover:bg-ink-50 hover:text-ink-700 transition-colors"
             title={isMultiDate ? '批量添加课程' : '添加课程'}
           >
             <Plus className="w-4 h-4" />
@@ -127,7 +127,7 @@ export default function FloatingActionBar({
         {showEdit && (
           <button
             onClick={p.onEdit}
-            className="flex items-center gap-1 px-3.5 py-2.5 desktop:px-3 desktop:py-1.5 rounded-lg text-sm hover:bg-ink-600 hover:text-white transition-colors"
+            className="flex items-center gap-1 px-3.5 py-2.5 desktop:px-3 desktop:py-1.5 rounded-lg text-sm hover:bg-ink-50 hover:text-ink-700 transition-colors"
             title={isMultiStudent ? '批量编辑学生' : isSingleCourse ? '编辑课程' : '编辑学生'}
           >
             <Pencil className="w-4 h-4" />
@@ -139,7 +139,7 @@ export default function FloatingActionBar({
         {showCopy && (
           <button
             onClick={p.onCopy}
-            className="flex items-center gap-1 px-3.5 py-2.5 desktop:px-3 desktop:py-1.5 rounded-lg text-sm hover:bg-ink-600 hover:text-white transition-colors"
+            className="flex items-center gap-1 px-3.5 py-2.5 desktop:px-3 desktop:py-1.5 rounded-lg text-sm hover:bg-ink-50 hover:text-ink-700 transition-colors"
             title={isSingleDate ? '复制当天所有课程' : '复制课程'}
           >
             <Copy className="w-4 h-4" />
@@ -151,7 +151,7 @@ export default function FloatingActionBar({
         {showPaste && (
           <button
             onClick={p.onPaste}
-            className="flex items-center gap-1 px-3.5 py-2.5 desktop:px-3 desktop:py-1.5 rounded-lg text-sm hover:bg-ink-600 hover:text-white transition-colors"
+            className="flex items-center gap-1 px-3.5 py-2.5 desktop:px-3 desktop:py-1.5 rounded-lg text-sm hover:bg-ink-50 hover:text-ink-700 transition-colors"
             title={isMultiDate ? '批量粘贴课程' : '粘贴课程'}
           >
             <ClipboardPaste className="w-4 h-4" />
@@ -163,7 +163,7 @@ export default function FloatingActionBar({
         {showDelete && (
           <button
             onClick={p.onDelete}
-            className="flex items-center gap-1 px-3.5 py-2.5 desktop:px-3 desktop:py-1.5 rounded-lg text-sm hover:bg-red-500 hover:text-white transition-colors"
+            className="flex items-center gap-1 px-3.5 py-2.5 desktop:px-3 desktop:py-1.5 rounded-lg text-sm hover:bg-red-50 hover:text-red-600 transition-colors"
             title={isMulti ? '批量删除' : '删除'}
           >
             <Trash2 className="w-4 h-4" />

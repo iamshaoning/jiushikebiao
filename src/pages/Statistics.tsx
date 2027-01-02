@@ -588,11 +588,7 @@ export default function Statistics() {
                   showLegend={false}
                   activeLabel={hoverOrg}
                   onActiveLabelChange={setHoverOrg}
-                  centerLabel={
-                    hoveredOrgStat
-                      ? `${hoveredOrgStat.organization} · ${hoveredOrgPct.toFixed(1)}%`
-                      : '总费用'
-                  }
+                  centerLabel={hoveredOrgStat ? `${hoveredOrgPct.toFixed(1)}%` : '总费用'}
                   centerValue={formatFee(
                     hoveredOrgStat ? hoveredOrgStat.totalFee : stats.totalFee,
                   )}

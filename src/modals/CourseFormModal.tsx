@@ -4,11 +4,10 @@
  * 重写自课表 courseFormTemplate.js + courseFormEvents.js
  * 添加/编辑课程：日期/课型/学生选择/费用/时间/备注
  */
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef, type KeyboardEvent } from 'react';
 import Modal from '@/components/Modal';
 import DatePicker from '@/components/DatePicker';
-import TimePicker from '@/components/TimePicker';
-import ComboBox from '@/components/ComboBox';
+import RingTimeRange from '@/components/RingTimeRange';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { useStore } from '@/stores/useStore';
 import { useToast } from '@/components/Toast';
@@ -23,7 +22,7 @@ import {
   type PasteConflict,
 } from '@/lib/course';
 import { findConflictingCourses } from '@/lib/conflict';
-import { calculateEndTimeFromDuration, generateColor, generateId } from '@/lib/utils';
+import { generateColor, generateId } from '@/lib/utils';
 import { recordAddCourse, recordBatchAddCourses, recordUpdateCourse } from '@/lib/history';
 import { ensureOnline } from '@/lib/data';
 import { CalendarPlus } from 'lucide-react';
@@ -38,8 +37,6 @@ interface CourseFormModalProps {
   /** 冲突回调：conflicts 为冲突课程，added 为批量添加中无冲突的课程（解决后一并添加） */
   onConflict: (conflicts: PasteConflict[], added: Course[]) => void;
 }
-
-const DURATION_OPTIONS = [60, 90, 120];
 
 export default function CourseFormModal({
   open,
@@ -64,6 +61,9 @@ export default function CourseFormModal({
   const [startTime, setStartTime] = useState('08:00');
   const [duration, setDuration] = useState(120);
   const [fee, setFee] = useState<number>(0);
+  const [editingFee, setEditingFee] = useState(false);
+  const [feeText, setFeeText] = useState('');
+  const cancelFeeEditRef = useRef(false);
   // 冻结课程手动输入值：学生姓名（多个用空格/逗号/顿号分隔）、机构、年级
   const [manualNames, setManualNames] = useState('');
   const [manualOrg, setManualOrg] = useState('');
@@ -76,10 +76,14 @@ export default function CourseFormModal({
 
   // 是否为冻结课程编辑：进入手动输入模式，可纠错冻结数据
   const isFrozenEdit = isEdit && !!editCourse?.frozen;
+  // 一对一课时费自动计算；多人课与冻结课程可手动修改费用
+  const feeEditable = lessonType !== '一对一' || isFrozenEdit;
 
   // 初始化/重置表单
   useEffect(() => {
     if (!open) return;
+    setEditingFee(false);
+    setFeeText('');
     if (editCourse) {
       setFormDate(editCourse.date);
       setLessonType(editCourse.lessonType);
@@ -106,9 +110,6 @@ export default function CourseFormModal({
   // 排序后的学生列表
   const sortedStudents = useMemo(() => sortStudents(students), [students]);
 
-  // 结束时间（自动计算，上限 24:00 即显示为 00:00）
-  const endTime = calculateEndTimeFromDuration(startTime, duration);
-
   // 开始时间 + 时长超过 24:00 时，自动将时长截断为当天剩余时间，以便正确计算费用
   useEffect(() => {
     const parts = startTime.split(':');
@@ -121,6 +122,40 @@ export default function CourseFormModal({
       setDuration(24 * 60 - startMins);
     }
   }, [startTime, duration]);
+
+  // 费用展示与手动编辑（仅多人课 / 冻结课程可编辑，视觉上为大号数字）
+  const formatFeeDisplay = (value: number) => `¥${Math.round(value || 0).toLocaleString()}`;
+  const beginFeeEdit = () => {
+    if (!feeEditable) return;
+    cancelFeeEditRef.current = false;
+    setFeeText(String(fee || 0));
+    setEditingFee(true);
+  };
+  const commitFeeEdit = () => {
+    if (!editingFee) return;
+    const parsed = parseFloat(feeText.replace(/[^\d.]/g, ''));
+    if (Number.isFinite(parsed) && parsed >= 0) setFee(parsed);
+    setEditingFee(false);
+  };
+  const handleFeeBlur = () => {
+    if (cancelFeeEditRef.current) {
+      cancelFeeEditRef.current = false;
+      return;
+    }
+    commitFeeEdit();
+  };
+  const handleFeeKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      e.stopPropagation();
+      commitFeeEdit();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      cancelFeeEditRef.current = true;
+      setEditingFee(false);
+    }
+  };
 
   // 一对一费用自动计算
   useEffect(() => {
@@ -508,47 +543,52 @@ export default function CourseFormModal({
           </div>
         </div>
 
-        {/* 时间 + 费用：开始时间+时长一行，结束时间+课时费一行（双端统一） */}
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs text-gray-500 mb-1.5">开始时间</label>
-            <TimePicker value={startTime} onChange={setStartTime} className="w-full" />
-          </div>
-          <div>
-            <label className="block text-xs text-gray-500 mb-1.5">时长(分钟)</label>
-            <ComboBox
-              value={duration}
-              options={DURATION_OPTIONS.map((d) => ({ value: d, label: String(d) }))}
-              onChange={(v) => setDuration(Number(v))}
-              className="w-full"
-              inputClassName="w-full"
-              type="number"
+        {/* 上课时间（环形区间）与课时费同一行；按实际可用宽度自动换行，窄屏只要放得下就不折行 */}
+        <div className="flex flex-wrap items-start gap-3">
+          <div className="w-fit shrink-0">
+            <label className="block text-xs text-gray-500 mb-1.5">上课时间</label>
+            <RingTimeRange
+              startTime={startTime}
+              duration={duration}
+              onChange={(t, d) => {
+                setStartTime(t);
+                setDuration(d);
+              }}
             />
           </div>
-          <div>
-            <label className="block text-xs text-gray-500 mb-1.5">结束时间</label>
-            <input
-              value={endTime}
-              disabled
-              className="input-field bg-[var(--bg-content)] cursor-default opacity-70 border border-ink-200"
-            />
-          </div>
-          <div>
+          <div className="min-w-[140px] flex-1">
             <label className="block text-xs text-gray-500 mb-1.5">
               {lessonType === '一对一' ? '课时费' : '总课时费'}
             </label>
-            <input
-              type="number"
-              value={fee}
-              onChange={(e) => setFee(parseFloat(e.target.value) || 0)}
-              disabled={lessonType === '一对一' && !isFrozenEdit}
-              className={`input-field ${
-                lessonType === '一对一' && !isFrozenEdit
-                  ? 'bg-[var(--bg-content)] cursor-default opacity-70 border border-ink-200'
-                  : ''
-              }`}
-              placeholder="0.00"
-            />
+            <div className="flex min-h-[40px] items-center">
+              {feeEditable && editingFee ? (
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  autoFocus
+                  aria-label={lessonType === '一对一' ? '手动输入课时费' : '手动输入总课时费'}
+                  value={feeText}
+                  onChange={(e) => setFeeText(e.target.value)}
+                  onFocus={(e) => e.currentTarget.select()}
+                  onBlur={handleFeeBlur}
+                  onKeyDown={handleFeeKeyDown}
+                  className="h-[38px] w-[150px] max-w-full rounded border border-amber-300 bg-white px-1 py-0 font-num text-3xl font-bold leading-tight text-amber-500 outline-none focus:border-amber-400"
+                />
+              ) : feeEditable ? (
+                <button
+                  type="button"
+                  onClick={beginFeeEdit}
+                  title={`点击手动修改${lessonType === '一对一' ? '课时费' : '总课时费'}`}
+                  className="-mx-1 rounded px-1 font-num text-3xl font-bold leading-tight text-amber-500 transition-colors hover:bg-amber-50"
+                >
+                  {formatFeeDisplay(fee)}
+                </button>
+              ) : (
+                <p className="font-num text-3xl font-bold leading-tight text-amber-500">
+                  {formatFeeDisplay(fee)}
+                </p>
+              )}
+            </div>
           </div>
         </div>
       </div>
