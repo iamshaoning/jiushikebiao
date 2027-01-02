@@ -16,6 +16,20 @@ export function debounce<T extends (...args: any[]) => void>(fn: T, delay: numbe
   }) as T;
 }
 
+/**
+ * 金额格式化：最多保留两位小数（不做整数四舍五入）
+ * - 整数：不显示小数位，如 200
+ * - 小数：固定显示两位，如 123.4 -> 123.40、123.45 -> 123.45
+ */
+export function formatAmount(value: number): string {
+  const n = Number.isFinite(value) ? value : 0;
+  const isInt = Math.abs(n - Math.round(n)) < 1e-9;
+  return n.toLocaleString('zh-CN', {
+    minimumFractionDigits: isInt ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
+}
+
 /* ---------- 日期/时间工具 ---------- */
 
 /** 将 'YYYY-MM-DD' 按本地时区解析为 Date，避免 new Date(str) 按 UTC 解析导致的日期偏移 */

@@ -4,7 +4,7 @@
  * 将统计页面导出为独立 HTML 文件（内联样式），便于离线查看/打印
  */
 import type { StatResult, DetailedStatItem } from './statistics';
-import { generateColor } from './utils';
+import { generateColor, formatAmount } from './utils';
 
 function escHtml(s: string | number): string {
   return String(s ?? '')
@@ -68,7 +68,7 @@ export function exportStatsHTML(
         .forEach(({ grade, sc, item }) => groupRows.push({ org, grade, sc, item }));
     });
 
-  const fmt = (n: number) => Math.round(n).toLocaleString();
+  const fmt = (n: number) => formatAmount(n);
 
   // 统计卡片（配色与系统内一致：墨绿 / 琥珀 / 灰绿）
   const cardsHtml = `

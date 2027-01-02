@@ -21,7 +21,7 @@ import {
   type DetailedStatItem,
 } from '@/lib/statistics';
 import { exportStatsHTML } from '@/lib/export';
-import { generateColor, scrollMainToTop } from '@/lib/utils';
+import { generateColor, scrollMainToTop, formatAmount } from '@/lib/utils';
 import ScrollHelperButton from '@/components/ScrollHelperButton';
 import {
   Download,
@@ -46,7 +46,7 @@ const GROUP_LESSON_COLOR = '#B03A5E';
 
 /** 金额格式化 */
 function formatFee(value: number): string {
-  return `¥${Math.round(value).toLocaleString()}`;
+  return `¥${formatAmount(value)}`;
 }
 
 /** 学生表可排序字段 */
@@ -1158,11 +1158,9 @@ export default function Statistics() {
                     const startTime = c.startTime ? c.startTime.substring(0, 5) : '-';
                     let feeDisplay = '-';
                     if (c.lessonType === '多人课' && c.fees?.[0] !== undefined) {
-                      feeDisplay = `¥${Math.round(c.fees[0]).toLocaleString()}`;
+                      feeDisplay = formatFee(c.fees[0]);
                     } else if (c.fees && c.fees.length > 0) {
-                      feeDisplay = `¥${Math.round(
-                        c.fees.reduce((s, f) => s + f, 0),
-                      ).toLocaleString()}`;
+                      feeDisplay = formatFee(c.fees.reduce((s, f) => s + f, 0));
                     }
                     return (
                       <tr key={c.id} className="hover:bg-ink-50/40 transition-colors">

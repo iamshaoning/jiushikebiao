@@ -4,7 +4,7 @@
  * 重写自课表 courseFormTemplate.js + courseFormEvents.js
  * 添加/编辑课程：日期/课型/学生选择/费用/时间/备注
  */
-import { useState, useEffect, useMemo, useRef, type KeyboardEvent } from 'react';
+import { useState, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type KeyboardEvent } from 'react';
 import Modal from '@/components/Modal';
 import DatePicker from '@/components/DatePicker';
 import RingTimeRange from '@/components/RingTimeRange';
@@ -22,7 +22,7 @@ import {
   type PasteConflict,
 } from '@/lib/course';
 import { findConflictingCourses } from '@/lib/conflict';
-import { generateColor, generateId } from '@/lib/utils';
+import { generateColor, generateId, formatAmount } from '@/lib/utils';
 import { recordAddCourse, recordBatchAddCourses, recordUpdateCourse } from '@/lib/history';
 import { ensureOnline } from '@/lib/data';
 import { CalendarPlus, CircleDollarSign } from 'lucide-react';
@@ -61,8 +61,11 @@ export default function CourseFormModal({
   const [startTime, setStartTime] = useState('08:00');
   const [duration, setDuration] = useState(120);
   const [fee, setFee] = useState<number>(0);
-  const [editingFee, setEditingFee] = useState(false);
-  const [feeText, setFeeText] = useState('');
+  const [feeFocused, setFeeFocused] = useState(false);
+  const [feeOverflow, setFeeOverflow] = useState(0);
+  const feeEditRef = useRef<HTMLSpanElement>(null);
+  const feeViewportRef = useRef<HTMLDivElement>(null);
+  const feeEditingRef = useRef(false);
   const cancelFeeEditRef = useRef(false);
   // 冻结课程手动输入值：学生姓名（多个用空格/逗号/顿号分隔）、机构、年级
   const [manualNames, setManualNames] = useState('');
@@ -82,8 +85,9 @@ export default function CourseFormModal({
   // 初始化/重置表单
   useEffect(() => {
     if (!open) return;
-    setEditingFee(false);
-    setFeeText('');
+    feeEditingRef.current = false;
+    cancelFeeEditRef.current = false;
+    setFeeFocused(false);
     if (editCourse) {
       setFormDate(editCourse.date);
       setLessonType(editCourse.lessonType);
@@ -123,39 +127,114 @@ export default function CourseFormModal({
     }
   }, [startTime, duration]);
 
-  // 费用展示与手动编辑（仅多人课 / 冻结课程可编辑，视觉上为大号数字）
-  const formatFeeDisplay = (value: number) => `¥${Math.round(value || 0).toLocaleString()}`;
-  const beginFeeEdit = () => {
-    if (!feeEditable) return;
+  // 费用展示与原地编辑（仅多人课 / 冻结课程可编辑，直接在大号数字上改，不切换输入框样式）
+  const formatFeeNumber = (value: number) => formatAmount(value);
+  // 整数部分超过 4 位时，显示区域收窄为 4 位并启用滚动；4 位以内允许完整显示至两位小数
+  const feeLongInteger = Math.abs(Math.trunc(Number.isFinite(fee) ? fee : 0)) >= 10000;
+  const resetFeeNode = (value: number) => {
+    if (feeEditRef.current) feeEditRef.current.textContent = formatFeeNumber(value);
+  };
+  const selectAllFee = () => {
+    const el = feeEditRef.current;
+    if (!el) return;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(range);
+  };
+  /** 编辑时让光标保持可见（金额超出 4 位数显示区域时横向滚动） */
+  const ensureFeeCaretVisible = () => {
+    const vp = feeViewportRef.current;
+    const sel = window.getSelection();
+    if (!vp || !sel || sel.rangeCount === 0) return;
+    const range = sel.getRangeAt(0).cloneRange();
+    range.collapse(false);
+    const rect = range.getBoundingClientRect();
+    if (!rect.width && !rect.height) return;
+    const vpRect = vp.getBoundingClientRect();
+    if (rect.right > vpRect.right - 2) vp.scrollLeft += rect.right - vpRect.right + 2;
+    else if (rect.left < vpRect.left + 2) vp.scrollLeft -= vpRect.left - rect.left + 2;
+  };
+  /** 输入限制：只允许数字与一个小数点，小数最多两位 */
+  const sanitizeFeeText = (raw: string) => {
+    let out = raw.replace(/[^\d.]/g, '');
+    const dot = out.indexOf('.');
+    if (dot !== -1) {
+      out = out.slice(0, dot + 1) + out.slice(dot + 1).replace(/\./g, '').slice(0, 2);
+    }
+    return out;
+  };
+  const handleFeeInput = () => {
+    const el = feeEditRef.current;
+    if (!el) return;
+    const raw = el.innerText || '';
+    const clean = sanitizeFeeText(raw);
+    if (clean !== raw) {
+      el.textContent = clean;
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      range.collapse(false);
+      const sel = window.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+    }
+    requestAnimationFrame(ensureFeeCaretVisible);
+  };
+  const handleFeeFocus = () => {
+    feeEditingRef.current = true;
     cancelFeeEditRef.current = false;
-    setFeeText(String(fee || 0));
-    setEditingFee(true);
+    setFeeFocused(true);
+    selectAllFee();
+    // 鼠标点击时浏览器会在 focus 之后重设光标位置，下一帧再全选一次
+    requestAnimationFrame(selectAllFee);
   };
   const commitFeeEdit = () => {
-    if (!editingFee) return;
-    const parsed = parseFloat(feeText.replace(/[^\d.]/g, ''));
-    if (Number.isFinite(parsed) && parsed >= 0) setFee(parsed);
-    setEditingFee(false);
+    const el = feeEditRef.current;
+    if (!el) return;
+    const parsed = parseFloat((el.innerText || '').replace(/[^\d.]/g, ''));
+    const next = Number.isFinite(parsed) && parsed >= 0 ? parsed : fee;
+    feeEditingRef.current = false;
+    if (next !== fee) setFee(next);
+    resetFeeNode(next);
+    if (feeViewportRef.current) feeViewportRef.current.scrollLeft = 0;
   };
   const handleFeeBlur = () => {
+    setFeeFocused(false);
     if (cancelFeeEditRef.current) {
       cancelFeeEditRef.current = false;
+      feeEditingRef.current = false;
+      resetFeeNode(fee);
+      if (feeViewportRef.current) feeViewportRef.current.scrollLeft = 0;
       return;
     }
     commitFeeEdit();
   };
-  const handleFeeKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+  const handleFeeKeyDown = (e: KeyboardEvent<HTMLSpanElement>) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       e.stopPropagation();
-      commitFeeEdit();
+      feeEditRef.current?.blur();
     } else if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
       cancelFeeEditRef.current = true;
-      setEditingFee(false);
+      feeEditRef.current?.blur();
     }
   };
+
+  // 非编辑状态下保持金额文本与 state 同步，并测量是否超出 4 位数显示宽度
+  useLayoutEffect(() => {
+    if (!feeEditingRef.current) resetFeeNode(fee);
+    const vp = feeViewportRef.current;
+    const el = feeEditRef.current;
+    if (!vp || !el) {
+      setFeeOverflow(0);
+      return;
+    }
+    const diff = vp.scrollWidth - vp.clientWidth;
+    setFeeOverflow(diff > 1 ? diff : 0);
+  }, [fee, feeFocused, feeEditable, open, lessonType]);
 
   // 一对一费用自动计算
   useEffect(() => {
@@ -563,44 +642,68 @@ export default function CourseFormModal({
             </label>
             <div className="flex flex-1 items-center justify-center rounded-lg border border-ink-200 bg-[var(--bg-content)] px-4 py-2.5 min-[480px]:flex-col min-[480px]:px-3 min-[480px]:py-3">
               <div className="flex items-center gap-3 min-[480px]:flex-col min-[480px]:gap-0">
-                <div className="shrink-0 rounded-lg bg-amber-50 p-2 min-[480px]:mb-1.5">
-                  <CircleDollarSign className="h-5 w-5 text-amber-500" />
+                <div className="shrink-0 rounded-xl bg-amber-50 p-2.5 min-[480px]:mb-2">
+                  <CircleDollarSign className="h-6 w-6 text-amber-500" />
                 </div>
                 <div className="flex flex-col items-start min-[480px]:items-center">
                   <div className="flex min-h-[38px] w-full items-center justify-center">
-                    {feeEditable && editingFee ? (
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        autoFocus
-                        aria-label={lessonType === '一对一' ? '手动输入课时费' : '手动输入总课时费'}
-                        value={feeText}
-                        onChange={(e) => setFeeText(e.target.value)}
-                        onFocus={(e) => e.currentTarget.select()}
-                        onBlur={handleFeeBlur}
-                        onKeyDown={handleFeeKeyDown}
-                        className="h-[38px] w-[150px] max-w-full rounded border border-amber-300 bg-white px-1 py-0 font-num text-3xl font-bold leading-tight text-amber-500 outline-none focus:border-amber-400"
-                      />
-                    ) : feeEditable ? (
-                      <button
-                        type="button"
-                        onClick={beginFeeEdit}
-                        title={`点击手动修改${lessonType === '一对一' ? '课时费' : '总课时费'}`}
-                        className="rounded px-1 font-num text-3xl font-bold leading-tight text-amber-500 transition-colors hover:bg-amber-50"
+                    <div className="flex items-center px-1 font-num text-3xl font-bold leading-tight text-amber-500">
+                      <span aria-hidden="true">¥</span>
+                      <div
+                        ref={feeViewportRef}
+                        className={`no-scrollbar min-w-0 overflow-x-auto ${
+                          feeLongInteger ? 'max-w-[4.6ch]' : 'max-w-[7.1ch]'
+                        }`}
                       >
-                        {formatFeeDisplay(fee)}
-                      </button>
-                    ) : (
-                      <p className="font-num text-3xl font-bold leading-tight text-amber-500">
-                        {formatFeeDisplay(fee)}
-                      </p>
-                    )}
-                  </div>
-                  {feeEditable && (
-                    <div className="mt-0.5 w-full text-left text-[11px] text-gray-400 min-[480px]:mt-1 min-[480px]:text-center">
-                      点击金额可修改
+                        <span
+                          ref={feeEditRef}
+                          contentEditable={feeEditable}
+                          suppressContentEditableWarning
+                          spellCheck={false}
+                          inputMode={feeEditable ? 'decimal' : undefined}
+                          role={feeEditable ? 'textbox' : undefined}
+                          title={
+                            feeEditable
+                              ? `点击可直接修改${lessonType === '一对一' ? '课时费' : '总课时费'}`
+                              : undefined
+                          }
+                          aria-label={
+                            feeEditable
+                              ? lessonType === '一对一'
+                                ? '手动输入课时费'
+                                : '手动输入总课时费'
+                              : '课时费'
+                          }
+                          onFocus={feeEditable ? handleFeeFocus : undefined}
+                          onBlur={feeEditable ? handleFeeBlur : undefined}
+                          onInput={feeEditable ? handleFeeInput : undefined}
+                          onKeyDown={feeEditable ? handleFeeKeyDown : undefined}
+                          className={`inline-block whitespace-nowrap align-middle outline-none ${
+                            feeEditable ? 'min-w-[1ch] cursor-text caret-amber-500' : ''
+                          } ${feeOverflow > 0 && !feeFocused ? 'marquee-run' : ''}`}
+                          style={
+                            feeOverflow > 0 && !feeFocused
+                              ? ({
+                                  '--marquee-shift': `-${feeOverflow}px`,
+                                  '--marquee-duration': `${Math.max(4, Math.round(feeOverflow / 22))}s`,
+                                } as CSSProperties)
+                              : undefined
+                          }
+                        >
+                          {formatFeeNumber(fee)}
+                        </span>
+                      </div>
                     </div>
-                  )}
+                  </div>
+                  {/* 始终保留提示行高度（一对一隐藏），切换课型时图标与金额位置不抖动 */}
+                  <div
+                    aria-hidden={!feeEditable}
+                    className={`mt-1 w-full text-left text-[11px] leading-4 min-[480px]:text-center ${
+                      feeEditable ? 'text-gray-400' : 'invisible select-none'
+                    }`}
+                  >
+                    点击金额可修改
+                  </div>
                 </div>
               </div>
             </div>

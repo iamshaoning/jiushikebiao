@@ -116,7 +116,7 @@ import {
   sanitizeStudentNote,
   STUDENT_NOTE_MAX,
 } from '@/lib/student';
-import { generateColor, scrollMainToTop } from '@/lib/utils';
+import { generateColor, scrollMainToTop, formatAmount } from '@/lib/utils';
 import { isDesktopViewport } from '@/lib/breakpoints';
 import { ensureOnline } from '@/lib/data';
 import { recordDeleteStudent, recordBatchDeleteStudents, recordBatchUpdateStudents } from '@/lib/history';
@@ -731,7 +731,7 @@ export default function Students() {
           {student.grade || '未设置'}
         </span>
         <span className="student-card-fee justify-self-start truncate">
-          {Math.round(fee)}元/{duration}分钟
+          {formatAmount(fee)}元/{duration}分钟
         </span>
         {student.note?.trim() && (
           <span
