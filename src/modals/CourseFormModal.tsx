@@ -509,7 +509,7 @@ export default function CourseFormModal({
             {isBatchAdd ? `批量添加到 ${batchDates.length} 个日期` : '日期'}
           </label>
           {isBatchAdd ? (
-            <div className="px-3 py-2 rounded-lg border border-ink-200 bg-[var(--bg-content)] text-sm text-gray-600 max-h-24 overflow-y-auto">
+            <div className="px-3 py-2 rounded-lg border border-ink-200 bg-(--bg-content) text-sm text-gray-600 max-h-24 overflow-y-auto">
               {[...batchDates].sort().map((d) => (
                 <span key={d} className="inline-block mr-2 mb-1 px-2 py-0.5 rounded bg-ink-100 text-ink-700 text-xs">
                   {d}
@@ -564,11 +564,11 @@ export default function CourseFormModal({
               className="input-field"
             />
           ) : sortedStudents.length === 0 ? (
-            <div className="text-sm p-3 border rounded-md text-gray-500 border-ink-200 bg-[var(--bg-content)]">
+            <div className="text-sm p-3 border rounded-md text-gray-500 border-ink-200 bg-(--bg-content)">
               暂无学生，请先添加学生
             </div>
           ) : (
-            <div className="border rounded-md p-3 max-h-32 overflow-y-auto border-ink-200 bg-[var(--bg-content)]">
+            <div className="border rounded-md p-3 max-h-32 overflow-y-auto border-ink-200 bg-(--bg-content)">
               <div className="flex flex-wrap gap-2">
                 {sortedStudents.map((student) => {
                   const color = generateColor(student.organization);
@@ -578,7 +578,7 @@ export default function CourseFormModal({
                       key={student.id}
                       type="button"
                       onClick={() => toggleStudent(student)}
-                      className="px-3 py-1 rounded-full text-sm border-2 transition-[transform,border-color] duration-[var(--motion-fast)]"
+                      className="px-3 py-1 rounded-full text-sm border-2 transition-[transform,border-color] duration-(--motion-fast)"
                       style={{
                         borderColor: color,
                         color: isSelected ? '#fff' : color,
@@ -604,7 +604,7 @@ export default function CourseFormModal({
               disabled={!isFrozenEdit}
               placeholder="未设置"
               className={`input-field ${
-                !isFrozenEdit ? 'bg-[var(--bg-content)] cursor-default opacity-70 border border-ink-200' : ''
+                !isFrozenEdit ? 'bg-(--bg-content) cursor-default opacity-70 border border-ink-200' : ''
               }`}
             />
           </div>
@@ -616,7 +616,7 @@ export default function CourseFormModal({
               disabled={!isFrozenEdit}
               placeholder="未设置"
               className={`input-field ${
-                !isFrozenEdit ? 'bg-[var(--bg-content)] cursor-default opacity-70 border border-ink-200' : ''
+                !isFrozenEdit ? 'bg-(--bg-content) cursor-default opacity-70 border border-ink-200' : ''
               }`}
             />
           </div>
@@ -636,17 +636,17 @@ export default function CourseFormModal({
               }}
             />
           </div>
-          <div className="flex min-w-[140px] max-w-[184px] flex-1 flex-col">
+          <div className="flex min-w-35 max-w-46 flex-1 flex-col">
             <label className="block text-xs text-gray-500 mb-1.5">
               {lessonType === '一对一' ? '课时费' : '总课时费'}
             </label>
-            <div className="flex flex-1 items-center justify-center rounded-lg border border-ink-200 bg-[var(--bg-content)] px-4 py-2.5 min-[480px]:flex-col min-[480px]:px-3 min-[480px]:py-3">
+            <div className="flex flex-1 items-center justify-center rounded-lg border border-ink-200 bg-(--bg-content) px-4 py-2.5 min-[480px]:flex-col min-[480px]:px-3 min-[480px]:py-3">
               <div className="flex items-center gap-3 min-[480px]:flex-col min-[480px]:gap-0">
                 <div className="shrink-0 rounded-xl bg-amber-50 p-2.5 min-[480px]:mb-2">
                   <CircleDollarSign className="h-6 w-6 text-amber-500" />
                 </div>
                 <div className="flex flex-col items-start min-[480px]:items-center">
-                  <div className="flex min-h-[38px] w-full items-center justify-center">
+                  <div className="flex min-h-9.5 w-full items-center justify-center">
                     <div className="flex items-center px-1 font-num text-3xl font-bold leading-tight text-amber-500">
                       <span aria-hidden="true">¥</span>
                       <div
