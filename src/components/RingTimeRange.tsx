@@ -25,7 +25,7 @@ const STEP = 15;
 /** 可上课时间最早 06:00 */
 const START_MIN = 6 * 60;
 /** 00:00–06:00 压缩到顶部一小段角度（仅作不可用提示，占比很小） */
-const GAP_DEG = 10;
+const GAP_DEG = 6;
 const ACTIVE_DEG = 360 - GAP_DEG;
 const SIZE = 180;
 const CX = SIZE / 2;
@@ -122,10 +122,10 @@ const TICKS = Array.from({ length: 19 }, (_, i) => i + 6).map((h) => {
 const LABEL_RADIUS = R + 17;
 const HOUR_LABELS = [
   // 0–6 虚线段很短，6 与 24 标签各自向外让开一点，避免顶部文字挤在一起
-  { h: 6, deg: minuteToDeg(START_MIN) + 3 },
+  { h: 6, deg: minuteToDeg(START_MIN) + 4 },
   { h: 12, deg: minuteToDeg(12 * 60) },
   { h: 18, deg: minuteToDeg(18 * 60) },
-  { h: 24, deg: 360 - 3 },
+  { h: 24, deg: 360 - 4 },
 ].map(({ h, deg }) => {
   const [x, y] = polarDeg(deg, LABEL_RADIUS);
   return { h, x, y };
@@ -438,7 +438,7 @@ export default function RingTimeRange({
                 stroke="var(--color-ink-300)"
                 strokeWidth={5}
                 strokeLinecap="round"
-                strokeDasharray="2 2.5"
+                strokeDasharray="1.5 2.2"
                 opacity={0.75}
               />
               {TICKS.map((t) => (

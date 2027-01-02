@@ -25,7 +25,7 @@ import { findConflictingCourses } from '@/lib/conflict';
 import { generateColor, generateId } from '@/lib/utils';
 import { recordAddCourse, recordBatchAddCourses, recordUpdateCourse } from '@/lib/history';
 import { ensureOnline } from '@/lib/data';
-import { CalendarPlus } from 'lucide-react';
+import { CalendarPlus, CircleDollarSign } from 'lucide-react';
 
 interface CourseFormModalProps {
   open: boolean;
@@ -543,9 +543,10 @@ export default function CourseFormModal({
           </div>
         </div>
 
-        {/* 上课时间（环形区间）与课时费同一行；按实际可用宽度自动换行，窄屏只要放得下就不折行 */}
-        <div className="flex flex-wrap items-start gap-3">
-          <div className="w-fit shrink-0">
+        {/* 上课时间（环形区间）与课时费同一行；按实际可用宽度自动换行，窄屏只要放得下就不折行。
+            右侧费用做成与左卡等高的摘要卡片，避免右下方留白 */}
+        <div className="flex flex-wrap items-stretch gap-3">
+          <div className="flex w-fit shrink-0 flex-col">
             <label className="block text-xs text-gray-500 mb-1.5">上课时间</label>
             <RingTimeRange
               startTime={startTime}
@@ -556,38 +557,52 @@ export default function CourseFormModal({
               }}
             />
           </div>
-          <div className="min-w-[140px] flex-1">
+          <div className="flex min-w-[140px] max-w-[184px] flex-1 flex-col">
             <label className="block text-xs text-gray-500 mb-1.5">
               {lessonType === '一对一' ? '课时费' : '总课时费'}
             </label>
-            <div className="flex min-h-[40px] items-center">
-              {feeEditable && editingFee ? (
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  autoFocus
-                  aria-label={lessonType === '一对一' ? '手动输入课时费' : '手动输入总课时费'}
-                  value={feeText}
-                  onChange={(e) => setFeeText(e.target.value)}
-                  onFocus={(e) => e.currentTarget.select()}
-                  onBlur={handleFeeBlur}
-                  onKeyDown={handleFeeKeyDown}
-                  className="h-[38px] w-[150px] max-w-full rounded border border-amber-300 bg-white px-1 py-0 font-num text-3xl font-bold leading-tight text-amber-500 outline-none focus:border-amber-400"
-                />
-              ) : feeEditable ? (
-                <button
-                  type="button"
-                  onClick={beginFeeEdit}
-                  title={`点击手动修改${lessonType === '一对一' ? '课时费' : '总课时费'}`}
-                  className="-mx-1 rounded px-1 font-num text-3xl font-bold leading-tight text-amber-500 transition-colors hover:bg-amber-50"
-                >
-                  {formatFeeDisplay(fee)}
-                </button>
-              ) : (
-                <p className="font-num text-3xl font-bold leading-tight text-amber-500">
-                  {formatFeeDisplay(fee)}
-                </p>
-              )}
+            <div className="flex flex-1 items-center justify-center rounded-lg border border-ink-200 bg-[var(--bg-content)] px-4 py-2.5 min-[480px]:flex-col min-[480px]:px-3 min-[480px]:py-3">
+              <div className="flex items-center gap-3 min-[480px]:flex-col min-[480px]:gap-0">
+                <div className="shrink-0 rounded-lg bg-amber-50 p-2 min-[480px]:mb-1.5">
+                  <CircleDollarSign className="h-5 w-5 text-amber-500" />
+                </div>
+                <div className="flex flex-col items-start min-[480px]:items-center">
+                  <div className="flex min-h-[38px] w-full items-center justify-center">
+                    {feeEditable && editingFee ? (
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        autoFocus
+                        aria-label={lessonType === '一对一' ? '手动输入课时费' : '手动输入总课时费'}
+                        value={feeText}
+                        onChange={(e) => setFeeText(e.target.value)}
+                        onFocus={(e) => e.currentTarget.select()}
+                        onBlur={handleFeeBlur}
+                        onKeyDown={handleFeeKeyDown}
+                        className="h-[38px] w-[150px] max-w-full rounded border border-amber-300 bg-white px-1 py-0 font-num text-3xl font-bold leading-tight text-amber-500 outline-none focus:border-amber-400"
+                      />
+                    ) : feeEditable ? (
+                      <button
+                        type="button"
+                        onClick={beginFeeEdit}
+                        title={`点击手动修改${lessonType === '一对一' ? '课时费' : '总课时费'}`}
+                        className="rounded px-1 font-num text-3xl font-bold leading-tight text-amber-500 transition-colors hover:bg-amber-50"
+                      >
+                        {formatFeeDisplay(fee)}
+                      </button>
+                    ) : (
+                      <p className="font-num text-3xl font-bold leading-tight text-amber-500">
+                        {formatFeeDisplay(fee)}
+                      </p>
+                    )}
+                  </div>
+                  {feeEditable && (
+                    <div className="mt-0.5 w-full text-left text-[11px] text-gray-400 min-[480px]:mt-1 min-[480px]:text-center">
+                      点击金额可修改
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         </div>
